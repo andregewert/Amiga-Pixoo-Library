@@ -7,8 +7,8 @@
 # readme (English and German; the README*.md only live in Source/), the
 # developer files (headers, fd, sfd and the AmigaGuide reference of the
 # public headers, build/pixoo.library.guide from "make guide") and the
-# sources, gives the files classic Workbench icons, then packs it with lha.
-# Common parts come from amiga-devkit/tools/distlib.py. Run "make dist"
+# sources, adds the Workbench icons from package/icons, then packs it with
+# lha. Common parts come from amiga-devkit/tools/distlib.py. Run "make dist"
 # (needs doxygen and jlha or lha). Amiga browsers cannot show Doxygen's
 # HTML, so the archive has no HTML reference.
 
@@ -16,13 +16,32 @@ import os, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'amiga-devkit', 'tools'))
-from amigaicons import WBDRAWER, WBTOOL, WBPROJECT, write_icon  # noqa: E402
 from distlib import copy, copytree, copy_devkit, pack  # noqa: E402
 
 NAME = 'PixooLib'
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
-MULTIVIEW = 'SYS:Utilities/MultiView'
+
+# The icons are finished files (GlowIcons by Martin "Mason" Merz, see
+# LICENSE): package/icons/PixooLib.info is the archive's drawer, everything
+# below package/icons/PixooLib/ lies where its file lies in the archive.
+# Default tools and tooltypes are part of the files (Install: Installer,
+# APPNAME=pixoo.library; readme, LICENSE and guide: MultiView). The demo
+# pictures and the Source tree have no icons.
+ICONS = os.path.join(ROOT, 'package', 'icons')
+
+
+def add_icons():
+    """ copy the icons next to their files; an icon without its file
+        (renamed or dropped) stops the build                           """
+    for top, _, files in os.walk(ICONS):
+        for f in sorted(files):
+            src = os.path.join(top, f)
+            rel = os.path.relpath(src, ICONS)
+            target = os.path.join(DIST, rel[:-len('.info')])
+            if not f.endswith('.info') or not os.path.exists(target):
+                sys.exit('icon without a file in the archive: package/icons/' + rel)
+            copy(src, target + '.info')
 
 
 def main():
@@ -55,20 +74,7 @@ def main():
             copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))
 
-    # classic icons only (no style sets): this project keeps them simple
-    write_icon(PKG, 'Classic', 'drawer', WBDRAWER)
-    icons = [('Install', 'install', WBPROJECT,
-              dict(default_tool='Installer', tooltypes=('APPNAME=pixoo.library', 'MINUSER=AVERAGE'))),
-             ('PixooCtl', 'tiles', WBTOOL, {}),
-             (NAME + '.readme', 'readme', WBPROJECT, dict(default_tool=MULTIVIEW)),
-             ('LICENSE', 'license', WBPROJECT, dict(default_tool=MULTIVIEW)),
-             ('Developer/pixoo.library.guide', 'readme', WBPROJECT, dict(default_tool=MULTIVIEW))]
-    for d in ('Libs', 'Demo', 'Demo/Pictures', 'Developer', 'Source'):
-        icons.append((d, 'drawer', WBDRAWER, {}))
-    for f in sorted(os.listdir(p('Demo', 'Pictures'))):
-        icons.append(('Demo/Pictures/' + f, 'tiles', WBPROJECT, dict(default_tool=MULTIVIEW)))
-    for path, role, kind, kw in icons:
-        write_icon(p(path), 'Classic', role, kind, **kw)
+    add_icons()
 
     pack(DIST, NAME)
 

@@ -118,3 +118,5 @@ The API is documented in `include/libraries/pixoo.h` and `include/clib/pixoo_pro
 
 MIT, see `LICENSE`. The Pixoo's HTTP interface is not officially documented, and this project is
 not affiliated with Divoom.
+
+The Workbench icons of the Aminet archive are by [Martin "Mason" Merz](http://masonicons.info/), used with his kind permission.

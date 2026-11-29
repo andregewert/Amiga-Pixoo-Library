@@ -120,3 +120,6 @@ dokumentiert.
 
 MIT, siehe `LICENSE`. Die HTTP-Schnittstelle des Pixoo ist nicht offiziell dokumentiert; das
 Projekt steht in keiner Verbindung zu Divoom.
+
+Die Workbench-Icons des Aminet-Archivs stammen von [Martin „Mason“ Merz](http://masonicons.info/) und werden mit seiner
+freundlichen Genehmigung verwendet.

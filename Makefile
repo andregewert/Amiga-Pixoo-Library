@@ -33,7 +33,7 @@ all: charcheck $(O)/pixoo.library $(O)/PixooCtl $(DEMOFILES:%=$(O)/%)
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk).
 # Not checked: README*.md, CLAUDE.md, TECHNICAL.md and tools/*.py (UTF-8).
 LATIN1  := $(wildcard src/library/*.c src/library/*.h include/*/*.h include/fd/*.fd sfd/*.sfd \
-           src/pixooctl/*.c demo/PixooDemo test/*.c test/*.expected package/* LICENSE Makefile)
+           src/pixooctl/*.c demo/PixooDemo test/*.c test/*.expected package/Install package/*.readme LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
 $(B)/%.o: src/library/%.c $(LIBHDR)

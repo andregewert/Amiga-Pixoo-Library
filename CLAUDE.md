@@ -32,7 +32,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `demo/PixooDemo` | Amiga-Shell-Skript, führt PixooCtl vor (`Execute PixooDemo <ip>` in seiner Schublade); `make` kopiert `demo/` nach `bin/demo/` |
 | `demo/Pictures/` | Bilder der Demo, **erzeugt** von `tools/mkdemo.py` (`make pictures`): eigene Zeichnungen, eigener ILBM-Encoder |
 | `package/PixooLib.readme`, `package/Install` | Aminet-Readme und Installer-Skript (ISO-8859-1) |
-| `tools/mkdist.py` | `make dist`: `dist/PixooLib.lha` mit klassischen Icons (keine Stil-Sätze), AmigaGuide-Referenz `build/pixoo.library.guide` aus `make guide` (Devkit: `DOXYGEN_GUIDE`, `doxy2guide.py`), denn IBrowse/AWeb können Doxygens HTML nicht darstellen |
+| `package/icons/` | **gelieferte** GlowIcons (Martin „Mason“ Merz, siehe `LICENSE`), Pfade wie im Archiv (`PixooLib.info` = Schublade); nicht neu zeichnen, `mkdist.py` kopiert sie nur. Default Tool und Tooltypes stehen in den Dateien |
+| `tools/mkdist.py` | `make dist`: `dist/PixooLib.lha` mit den Icons aus `package/icons/`, AmigaGuide-Referenz `build/pixoo.library.guide` aus `make guide` (Devkit: `DOXYGEN_GUIDE`, `doxy2guide.py`), denn IBrowse/AWeb können Doxygens HTML nicht darstellen |
 | `test/*.gif`, `test/gifs.expected` | **erzeugt** von `tools/mktestgifs.py` (eigener LZW-Encoder, Referenz-Compositor, Abgleich mit Pillow) |
 
 ## Regeln
