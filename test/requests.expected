@@ -11,6 +11,13 @@ Channel/GetAllConf
 Test/Big
 Test/Plain
 Channel/GetAllConf
+Sys/TimeZone TimeZoneValue="GMT-1"
+Device/SetUTC Utc=1672416000
+Device/SetTime24Flag Mode=1
+Device/GetDeviceTime
+Sys/TimeZone TimeZoneValue="GMT-5:30"
+Device/SetUTC Utc=1672416000
+Device/GetDeviceTime
 Draw/SendHttpText TextId=3 TextString="Gr\u00fc\u00dfe vom Amiga" TextWidth=56 align=2 color="#12AB34" dir=1 font=2 speed=50 x=0 y=40
 Draw/ClearHttpText
 Draw/ResetHttpGifId

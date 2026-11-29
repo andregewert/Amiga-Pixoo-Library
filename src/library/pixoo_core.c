@@ -44,15 +44,18 @@ void px_str_add(PxStr *s, const char *t)
 
 void px_str_num(PxStr *s, long n)
 {
-    char tmp[12];
-    int i = 0;
-    unsigned long u;
-
     if (n < 0) {
         str_char(s, '-');
-        u = 0UL - (unsigned long)n;
+        px_str_unum(s, 0UL - (unsigned long)n);
     } else
-        u = (unsigned long)n;
+        px_str_unum(s, (unsigned long)n);
+}
+
+void px_str_unum(PxStr *s, unsigned long u)
+{
+    char tmp[12];
+    int i = 0;
+
     do {
         tmp[i++] = (char)('0' + u % 10);
         u /= 10;
@@ -360,6 +363,38 @@ void px_http_header(PxStr *s, const char *host, int port, long bodylen)
 }
 
 /* ------------------------------------------------------------------ */
+/* time                                                                */
+
+unsigned long px_unix_time(long days, long minute, long tick, long zone)
+{
+    /* days * 86400 fits: an unsigned long of seconds lasts until 2106 */
+    return PX_AMIGA_EPOCH + (unsigned long)days * 86400UL + (unsigned long)minute * 60UL
+           + (unsigned long)(tick / 50) - (unsigned long)(zone * 60);
+}
+
+void px_cmd_utc(PxStr *s, unsigned long utc)
+{
+    px_str_add(s, "{\"Command\":\"Device/SetUTC\",\"Utc\":");
+    px_str_unum(s, utc);
+    str_char(s, '}');
+}
+
+void px_cmd_timezone(PxStr *s, long zone)
+{
+    unsigned long m = (unsigned long)(zone < 0 ? -zone : zone);
+
+    px_str_add(s, "{\"Command\":\"Sys/TimeZone\",\"TimeZoneValue\":\"GMT");
+    str_char(s, zone > 0 ? '-' : '+');      /* POSIX sign: "GMT-1" is UTC+1 */
+    px_str_unum(s, m / 60);
+    if (m % 60) {
+        str_char(s, ':');
+        str_char(s, (char)('0' + m % 60 / 10));
+        str_char(s, (char)('0' + m % 10));
+    }
+    px_str_add(s, "\"}");
+}
+
+/* ------------------------------------------------------------------ */
 /* answers                                                             */
 
 long px_http_body(const char *buf, long len)
@@ -505,10 +540,16 @@ int px_http_status(const char *buf, long len)
     return digits == 3 ? code : -1;
 }
 
-int px_json_int(const char *json, long len, const char *key, long *value)
+/**
+ * @brief Find the value of a field in a flat JSON object.
+ * @param json The JSON text.
+ * @param len Its length.
+ * @param key The field name.
+ * @return Index of the first character of the value, or -1.
+ */
+static long json_value(const char *json, long len, const char *key)
 {
-    long klen = px_strlen(key), i, j, v;
-    int neg;
+    long klen = px_strlen(key), i, j;
 
     for (i = 0; i + klen + 2 < len; i++) {
         if (json[i] != '"' || json[i + klen + 1] != '"') continue;
@@ -519,13 +560,40 @@ int px_json_int(const char *json, long len, const char *key, long *value)
         if (j >= len || json[j] != ':') continue;
         j++;
         while (j < len && (json[j] == ' ' || json[j] == '\t' || json[j] == '\r' || json[j] == '\n')) j++;
-        neg = j < len && json[j] == '-';
-        if (neg) j++;
-        if (j >= len || json[j] < '0' || json[j] > '9') return 0;
-        for (v = 0; j < len && json[j] >= '0' && json[j] <= '9'; j++)
-            v = v * 10 + (json[j] - '0');
-        *value = neg ? -v : v;
-        return 1;
+        return j < len ? j : -1;
     }
-    return 0;
+    return -1;
+}
+
+int px_json_int(const char *json, long len, const char *key, long *value)
+{
+    long j = json_value(json, len, key);
+    unsigned long v;
+    int neg;
+
+    if (j < 0) return 0;
+    neg = json[j] == '-';
+    if (neg) j++;
+    if (j >= len || json[j] < '0' || json[j] > '9') return 0;
+    /* unsigned: Unix times above 2^31 (2038) wrap instead of overflowing */
+    for (v = 0; j < len && json[j] >= '0' && json[j] <= '9'; j++)
+        v = v * 10 + (unsigned long)(json[j] - '0');
+    *value = neg ? -(long)v : (long)v;
+    return 1;
+}
+
+int px_json_str(const char *json, long len, const char *key, char *buf, long cap)
+{
+    long j = json_value(json, len, key), n = 0;
+
+    if (j < 0 || json[j] != '"') return 0;
+    for (j++; j < len && json[j] != '"'; j++) {
+        if (json[j] == '\\' && j + 1 < len) {
+            if (n < cap - 1) buf[n++] = json[j];
+            j++;
+        }
+        if (n < cap - 1) buf[n++] = json[j];
+    }
+    buf[n] = 0;
+    return j < len;
 }

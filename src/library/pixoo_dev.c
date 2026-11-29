@@ -87,6 +87,45 @@ long pxd_get_config(struct PixooHandle *h, const char *key, long *value)
     return PIXOOERR_OK;
 }
 
+long pxd_set_time(struct PixooHandle *h, unsigned long utc, long zone, long hours)
+{
+    char buf[PX_CMDLEN];
+    PxStr s;
+    long err;
+
+    if (!h || zone < -12 * 60 || zone > 14 * 60) return PIXOOERR_ARGS;
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_timezone(&s, zone);
+    if ((err = pxd_request(h, buf, s.len, 0, 0, 0))) return err;
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_utc(&s, utc);
+    if ((err = pxd_request(h, buf, s.len, 0, 0, 0))) return err;
+    /* firmware 90107 and later; not stored, the device forgets it when
+       switched off (Divoom's documentation) */
+    if (hours == 12 || hours == 24)
+        err = pxd_simple(h, "Device/SetTime24Flag", "Mode", hours == 24);
+    return err;
+}
+
+long pxd_get_time(struct PixooHandle *h, unsigned long *utc, char *local, long size)
+{
+    char buf[PX_CMDLEN];
+    const char *ans;
+    long alen, v, err;
+    PxStr s;
+
+    if (!h || (local && size < 1)) return PIXOOERR_ARGS;
+    if (local) local[0] = 0;
+    /* firmware 90107 and later */
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_int(&s, "Device/GetDeviceTime", 0, 0);
+    if ((err = pxd_request(h, buf, s.len, &ans, &alen, 0))) return err;
+    if (!px_json_int(ans, alen, "UTCTime", &v)) return PIXOOERR_NOTFOUND;
+    if (utc) *utc = (unsigned long)v;
+    if (local && !px_json_str(ans, alen, "LocalTime", local, size)) return PIXOOERR_NOTFOUND;
+    return PIXOOERR_OK;
+}
+
 /**
  * @brief Reset the device's picture counter if it is due.
  *

@@ -439,4 +439,58 @@ LONG PixooLoadAnim(struct PixooHandle *handle, CONST_STRPTR name, Tag tag1, ...)
 
 /** @} */
 
+/** @name Time */
+/** @{ */
+
+/**
+ * @brief Set the device's clock, normally to the Amiga's clock.
+ *
+ * Sends the time zone (Sys/TimeZone), then the time (Device/SetUTC) and,
+ * with #PIXOOA_TimeHours, the hour mode (Device/SetTime24Flag). Without
+ * tags the device gets the Amiga's time and the time zone of the Locale
+ * preferences, so its clock faces show the same time as the Amiga.
+ *
+ * The device may also take the time from the internet by itself, which
+ * can override a time set here. The device takes the time zone in the
+ * notation of POSIX ("GMT-1" for #PIXOOA_TimeZone 60); the library
+ * converts it.
+ *
+ * <b>Context:</b> must be called by a process (opens locale.library
+ * when #PIXOOA_TimeZone is not given). Not in pixoo.library 1.0.
+ *
+ * @param handle The handle.
+ * @param tags #PIXOOA_TimeUTC, #PIXOOA_TimeZone, #PIXOOA_TimeHours; may
+ *             be NULL.
+ * @return An error code; #PIXOOERR_ARGS for a time zone out of range.
+ * @see PixooGetTime()
+ */
+LONG PixooSetTimeA(struct PixooHandle *handle, struct TagItem *tags);
+
+/**
+ * @brief Varargs form of PixooSetTimeA().
+ * @param handle The handle.
+ * @param tag1 First tag, the list ends with TAG_DONE.
+ * @return An error code.
+ */
+LONG PixooSetTime(struct PixooHandle *handle, Tag tag1, ...);
+
+/**
+ * @brief Read the device's clock (Device/GetDeviceTime).
+ *
+ * Needs firmware 90107 or later; older firmware gives an error or
+ * #PIXOOERR_NOTFOUND. Not in pixoo.library 1.0.
+ *
+ * @param handle The handle.
+ * @param[out] utc Receives the time in seconds since 1.1.1970 UTC (may
+ *                 be NULL).
+ * @param[out] local Receives the device's local time as text, e.g.
+ *                   "2026-11-29 18:30:00" (may be NULL); cut to fit.
+ * @param size Size of @p local in bytes.
+ * @return An error code.
+ * @see PixooSetTimeA()
+ */
+LONG PixooGetTime(struct PixooHandle *handle, ULONG *utc, STRPTR local, LONG size);
+
+/** @} */
+
 #endif /* CLIB_PIXOO_PROTOS_H */

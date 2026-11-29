@@ -37,7 +37,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
          COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
          SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
          ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
-         RANDOM/S
+         RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N
 ```
 
 | Option | Bedeutung |
@@ -47,6 +47,9 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
 | `BRIGHTNESS=n` | Helligkeit 0–100 |
 | `CHANNEL=n` | 0 Zifferblätter, 1 Cloud, 2 Visualizer, 3 eigene Seiten |
 | `CLOCK=n` | Nummer des Zifferblatts |
+| `SETTIME` | Uhr des Geräts nach Uhrzeit und Zeitzone des Amiga stellen |
+| `ZONE=+h[:mm]` | Zeitzone für `SETTIME` in Stunden östlich von UTC, z. B. `+1`, `-5`, `+5:30` (Vorgabe: Locale-Einstellungen) |
+| `HOURS=n` | Stundenanzeige der Zifferblätter, 12 oder 24 (vergisst das Gerät beim Ausschalten) |
 | `FILL=RRGGBB` | Display mit einer Farbe füllen |
 | `TEST` | Testbild anzeigen |
 | `FONT=name/größe` | Amiga-Font für `TEXT`, `TIME` und `CHARSET`, z. B. `FONT=SevenAlone/7` |
@@ -75,7 +78,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
 | `DEMO=n` | springendes Quadrat für n Bilder, gibt Bilder/s aus |
 | `CMD=json` | JSON-Befehl senden und Antwort ausgeben |
 | `GET=key` | eine Einstellung ausgeben, z. B. `GET=Brightness` |
-| `INFO` | alle Einstellungen ausgeben |
+| `INFO` | alle Einstellungen und die Uhrzeit des Geräts ausgeben |
 | `PORT`, `TIMEOUT`, `SIZE` | Port (80), Timeout in s (5), Displaygröße (64) |
 
 `FILL`, `TEST`, `CHARSET`, `IMAGE`, `TEXT` und `TIME` zeichnen übereinander; das Ergebnis wird

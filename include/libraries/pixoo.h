@@ -345,6 +345,43 @@ struct PixooHandle;
 
 /** @} */
 
+/** @name Tags for PixooSetTimeA() */
+/** @{ */
+
+/**
+ * @brief The time to set, in seconds since 1.1.1970 00:00 UTC (Unix
+ *        time).
+ *
+ * Type: ULONG. Default: the Amiga's clock, converted to UTC with
+ * #PIXOOA_TimeZone.
+ */
+#define PIXOOA_TimeUTC     (PIXOOA_Dummy + 30)
+
+/**
+ * @brief Time zone of the device, in minutes east of UTC (60 for Central
+ *        European Time, -300 for New York).
+ *
+ * The Amiga's clock runs in local time; the device keeps UTC and a time
+ * zone. With the same zone for both, the device shows the Amiga's time,
+ * also when the zone of the Locale preferences leaves out summer time.
+ *
+ * Type: LONG. Default: the time zone of the Locale preferences (0
+ * without locale.library). Valid: -720 to 840.
+ */
+#define PIXOOA_TimeZone    (PIXOOA_Dummy + 31)
+
+/**
+ * @brief Hour mode of the device's clock faces: 24 or 12.
+ *
+ * The device forgets it when it is switched off (Divoom's documentation;
+ * firmware 90107 and later).
+ *
+ * Type: LONG. Default: 0 (leave the mode alone). Valid: 0, 12, 24.
+ */
+#define PIXOOA_TimeHours   (PIXOOA_Dummy + 32)
+
+/** @} */
+
 #endif /* PIXOO_HOST */
 
 #endif /* LIBRARIES_PIXOO_H */

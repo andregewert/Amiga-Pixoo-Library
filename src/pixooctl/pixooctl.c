@@ -19,6 +19,8 @@
  * PixooCtl 192.168.1.50 FILL=000000 ANIM=Work:Bilder/Katze.gif FRAMES=20
  * PixooCtl 192.168.1.50 SHOW=Work:Bilder PATTERN=#?.(iff|png) SECONDS=20 REPEAT
  * PixooCtl 192.168.1.50 SHOW=Work:Bilder RANDOM REPEAT
+ * PixooCtl 192.168.1.50 SETTIME HOURS=24
+ * PixooCtl 192.168.1.50 SETTIME ZONE=+5:30
  * PixooCtl 192.168.1.50 DEMO=100
  * PixooCtl 192.168.1.50 GET=Brightness
  * PixooCtl 192.168.1.50 CMD={"Command":"Channel/GetAllConf"}
@@ -61,7 +63,7 @@ struct Library *DiskfontBase = NULL;    /**< diskfont.library, only for FONT */
                  "CHANNEL/K/N,CLOCK/K/N,FONT/K,FILL/K,TEST/S,CHARSET/S,TEXT/K,X/K/N,Y/K/N,COLOR/K," \
                  "TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,SPEED/K/N,DIR/K,ALIGN/K," \
                  "DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,ENLARGE/S,DELAY/K/N,FRAMES/K/N," \
-                 "SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,RANDOM/S"
+                 "SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N"
 
 /** Positions of the arguments in the ReadArgs array. */
 enum {
@@ -69,7 +71,8 @@ enum {
     ARG_CHANNEL, ARG_CLOCK, ARG_FONT, ARG_FILL, ARG_TEST, ARG_CHARSET, ARG_TEXT, ARG_X, ARG_Y, ARG_COLOR,
     ARG_TIME, ARG_CLEARTEXT, ARG_SCROLL, ARG_TEXTID, ARG_DEVFONT, ARG_WIDTH, ARG_SPEED, ARG_DIR,
     ARG_ALIGN, ARG_DEMO, ARG_CMD, ARG_GET, ARG_INFO, ARG_IMAGE, ARG_ANIM, ARG_ENLARGE, ARG_DELAY,
-    ARG_FRAMES, ARG_SHOW, ARG_PATTERN, ARG_SECONDS, ARG_REPEAT, ARG_RANDOM,
+    ARG_FRAMES, ARG_SHOW, ARG_PATTERN, ARG_SECONDS, ARG_REPEAT, ARG_RANDOM, ARG_SETTIME, ARG_ZONE,
+    ARG_HOURS,
     ARG_COUNT       /**< number of arguments */
 };
 
@@ -119,6 +122,57 @@ static int parse_rgb(const char *s, ULONG *rgb)
     }
     *rgb = v;
     return n == 6;
+}
+
+/**
+ * @brief Parse a time zone like "+1", "-5" or "+5:30".
+ * @param s The text.
+ * @param[out] zone Receives minutes east of UTC.
+ * @return Non-zero if the text was valid (-12:00 to +14:00).
+ */
+static int parse_zone(const char *s, LONG *zone)
+{
+    LONG h = 0, m = 0, sign = 1;
+    int digits = 0;
+
+    if (*s == '+' || *s == '-') sign = *s++ == '-' ? -1 : 1;
+    while (*s >= '0' && *s <= '9' && digits < 2) {
+        h = h * 10 + (*s++ - '0');
+        digits++;
+    }
+    if (!digits) return 0;
+    if (*s == ':') {
+        s++;
+        if (s[0] < '0' || s[0] > '5' || s[1] < '0' || s[1] > '9') return 0;
+        m = (s[0] - '0') * 10 + (s[1] - '0');
+        s += 2;
+    }
+    if (*s) return 0;
+    *zone = sign * (h * 60 + m);
+    return *zone >= -12 * 60 && *zone <= 14 * 60;
+}
+
+/**
+ * @brief Whether the opened pixoo.library has PixooSetTimeA() and
+ *        PixooGetTime(), which 1.0 lacks: its jump table must reach their
+ *        offset (186, the last vector).
+ * @return Non-zero if the functions can be called.
+ */
+static int has_time(void)
+{
+    return PixooBase->lib_NegSize >= 186;
+}
+
+/**
+ * @brief Print the device's local time, if its firmware can tell it.
+ * @param px The handle.
+ */
+static void print_device_time(struct PixooHandle *px)
+{
+    char local[32];
+
+    if (has_time() && !PixooGetTime(px, NULL, (STRPTR)local, sizeof(local)))
+        Printf("Device time: %s\n", (LONG)local);
 }
 
 /**
@@ -754,6 +808,35 @@ int main(void)
     if (args[ARG_BRIGHTNESS]) STEP("Brightness", PixooSetBrightness(px, *(LONG *)args[ARG_BRIGHTNESS]));
     if (args[ARG_CHANNEL]) STEP("Channel", PixooSetChannel(px, *(LONG *)args[ARG_CHANNEL]));
     if (args[ARG_CLOCK]) STEP("Clock face", PixooSetClockFace(px, *(LONG *)args[ARG_CLOCK]));
+    if (args[ARG_SETTIME] || args[ARG_HOURS]) {
+        LONG zone = 0, hours = args[ARG_HOURS] ? *(LONG *)args[ARG_HOURS] : 0;
+
+        if (!has_time()) {
+            Printf("PixooCtl: SETTIME and HOURS need a newer pixoo.library\n");
+            rc = RETURN_FAIL;
+            goto done;
+        }
+        if (args[ARG_ZONE] && !parse_zone((const char *)args[ARG_ZONE], &zone)) {
+            Printf("PixooCtl: ZONE needs hours east of UTC, e.g. ZONE=+1 or ZONE=-5 or ZONE=+5:30\n");
+            rc = RETURN_FAIL;
+            goto done;
+        }
+        if (args[ARG_HOURS] && hours != 12 && hours != 24) {
+            Printf("PixooCtl: HOURS must be 12 or 24\n");
+            rc = RETURN_FAIL;
+            goto done;
+        }
+        if (args[ARG_SETTIME]) {
+            STEP("Time", PixooSetTime(px, args[ARG_ZONE] ? PIXOOA_TimeZone : TAG_IGNORE, zone,
+                                      PIXOOA_TimeHours, hours, TAG_DONE));
+            print_device_time(px);
+        } else {
+            /* the hour mode alone, without touching the clock */
+            STEP("Hour mode", PixooSendCommand(px, hours == 24
+                     ? (CONST_STRPTR)"{\"Command\":\"Device/SetTime24Flag\",\"Mode\":1}"
+                     : (CONST_STRPTR)"{\"Command\":\"Device/SetTime24Flag\",\"Mode\":0}", NULL, 0));
+        }
+    }
     if (args[ARG_FILL]) {
         if (!parse_rgb((const char *)args[ARG_FILL], &rgb)) {
             Printf("PixooCtl: FILL needs a colour as RRGGBB, e.g. FILL=FF8000\n");
@@ -865,6 +948,7 @@ int main(void)
         err = PixooSendCommand(px, (CONST_STRPTR)"{\"Command\":\"Channel/GetAllConf\"}", (STRPTR)Reply, sizeof(Reply));
         if (Reply[0]) Printf("%s\n", (LONG)Reply);
         STEP("Info", err);
+        print_device_time(px);
     }
 
 done:

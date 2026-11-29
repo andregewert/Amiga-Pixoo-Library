@@ -80,6 +80,26 @@ static void core_tests(void)
     check(px_json_int("{\"error_code\": 0, \"Brightness\":-42}", 35, "Brightness", &v) && v == -42, "px_json_int");
     check(!px_json_int("{\"Bright\":5}", 12, "Brightness", &v), "px_json_int missing key");
     check(!px_json_int("{\"Name\":\"x\"}", 12, "Name", &v), "px_json_int string value");
+    check(px_json_str("{\"error_code\":0,\"LocalTime\": \"2022-03-14 03:40:28\"}", 50, "LocalTime", out, 8)
+          && strcmp(out, "2022-03") == 0, "px_json_str cut to fit");
+    check(!px_json_str("{\"UTCTime\":1647200428}", 22, "UTCTime", out, 8), "px_json_str numeric value");
+
+    /* 30.12.2022 17:00 in Central Europe (Amiga clock) = 16:00 UTC */
+    check(px_unix_time(16434, 17 * 60, 49, 60) == 1672416000UL, "px_unix_time CET");
+    check(px_unix_time(0, 0, 0, 0) == PX_AMIGA_EPOCH, "px_unix_time epoch");
+    check(px_unix_time(16434, 11 * 60, 50, -300) == 1672416000UL + 1, "px_unix_time New York");
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_utc(&s, 4000000000UL);
+    check(strcmp(buf, "{\"Command\":\"Device/SetUTC\",\"Utc\":4000000000}") == 0, "px_cmd_utc");
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_timezone(&s, 60);
+    check(strcmp(buf, "{\"Command\":\"Sys/TimeZone\",\"TimeZoneValue\":\"GMT-1\"}") == 0, "px_cmd_timezone +1");
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_timezone(&s, -570);
+    check(strstr(buf, "\"GMT+9:30\"") != NULL, "px_cmd_timezone -9:30");
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_timezone(&s, 0);
+    check(strstr(buf, "\"GMT+0\"") != NULL, "px_cmd_timezone 0");
 
     strcpy(buf, "HTTP/1.1 200 OK\r\ncontent-length: 17\r\nX: y\r\n\r\n{\"error_code\":0}");
     check(px_http_status(buf, (long)strlen(buf)) == 200, "px_http_status");
@@ -473,6 +493,18 @@ static void device_tests(const char *host, int port)
     check_err(pxd_send_command(h, "{\"Command\":\"Channel/GetAllConf\"}", reply, sizeof(reply)), 0,
               "chunked GetAllConf");
     check(reply[0] == '{' && reply[strlen(reply) - 1] == '}', "chunked reply decoded (no chunk sizes)");
+    {
+        unsigned long utc = 0;
+        char local[32];
+
+        check_err(pxd_set_time(h, 1672416000UL, 60, 24), 0, "set time CET, 24 hours");
+        check_err(pxd_get_time(h, &utc, local, sizeof(local)), 0, "get time");
+        check(utc == 1672416000UL && strcmp(local, "2022-12-30 17:00:00") == 0, "time reads back");
+        check_err(pxd_set_time(h, 1672416000UL, 330, 0), 0, "set time India, hour mode unchanged");
+        check_err(pxd_get_time(h, NULL, local, sizeof(local)), 0, "get local time only");
+        check(strcmp(local, "2022-12-30 21:30:00") == 0, "time in +5:30");
+        check_err(pxd_set_time(h, 0, 15 * 60, 0), PIXOOERR_ARGS, "time zone +15 refused");
+    }
 
     {
         PxText t = { "Gr\xfc\xdf" "e vom Amiga", 3, 0, 40, 1, 2, 56, 50, 2, 0x12AB34 };
@@ -575,6 +607,15 @@ static void real_tests(const char *host, int port)
     if (!err) {
         printf("     Brightness = %ld\n", v);
         check_err(pxd_simple(h, "Channel/SetBrightness", "Brightness", v), 0, "SetBrightness to the same value");
+    }
+    {
+        unsigned long utc = 0;
+        char local[32];
+
+        /* firmware 90107 and later */
+        err = pxd_get_time(h, &utc, local, sizeof(local));
+        check_err(err, 0, "read device time");
+        if (!err) printf("     UTCTime = %lu, LocalTime = %s\n", utc, local);
     }
     pxn_cleanup(&h->conn);
     free(h);

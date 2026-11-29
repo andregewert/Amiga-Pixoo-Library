@@ -133,6 +133,32 @@ long pxd_send_command(struct PixooHandle *h, const char *json, char *reply, long
 long pxd_get_config(struct PixooHandle *h, const char *key, long *value);
 
 /**
+ * @brief PixooSetTimeA() without the Amiga parts: time zone, clock and
+ *        optionally the 12/24 hour mode.
+ *
+ * The time zone goes first, so the device never shows the new UTC in
+ * the old zone.
+ *
+ * @param h The handle.
+ * @param utc Seconds since 1.1.1970 UTC.
+ * @param zone Minutes east of UTC.
+ * @param hours 24 or 12 for Device/SetTime24Flag, anything else leaves
+ *              the mode alone.
+ * @return An error code.
+ */
+long pxd_set_time(struct PixooHandle *h, unsigned long utc, long zone, long hours);
+
+/**
+ * @brief PixooGetTime().
+ * @param h The handle.
+ * @param[out] utc Receives the device's UTC (may be NULL).
+ * @param[out] local Receives its local time as text (may be NULL).
+ * @param size Size of @p local.
+ * @return An error code.
+ */
+long pxd_get_time(struct PixooHandle *h, unsigned long *utc, char *local, long size);
+
+/**
  * @brief PixooPush().
  * @param h The handle.
  * @return An error code.

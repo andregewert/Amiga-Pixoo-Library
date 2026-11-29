@@ -34,6 +34,8 @@
 #include <proto/utility.h>
 #include <proto/dos.h>
 #include <proto/datatypes.h>
+#include <libraries/locale.h>
+#include <proto/locale.h>
 
 #include <libraries/pixoo.h>
 #include "pixoo_private.h"
@@ -102,6 +104,9 @@ static LONG LibPixooLoadImageA(struct PixooHandle *h __asm("a0"), CONST_STRPTR n
                                struct TagItem *tags __asm("a2"));
 static LONG LibPixooLoadAnimA(struct PixooHandle *h __asm("a0"), CONST_STRPTR name __asm("a1"),
                               struct TagItem *tags __asm("a2"));
+static LONG LibPixooSetTimeA(struct PixooHandle *h __asm("a0"), struct TagItem *tags __asm("a1"));
+static LONG LibPixooGetTime(struct PixooHandle *h __asm("a0"), ULONG *utc __asm("a1"),
+                            STRPTR local __asm("a2"), LONG size __asm("d0"));
 
 /** Function table: the four standard vectors, then the SFD order. */
 static const APTR FuncTable[] = {
@@ -134,6 +139,8 @@ static const APTR FuncTable[] = {
     (APTR)LibPixooFontHeight,
     (APTR)LibPixooLoadImageA,
     (APTR)LibPixooLoadAnimA,
+    (APTR)LibPixooSetTimeA,
+    (APTR)LibPixooGetTime,
     (APTR)-1
 };
 
@@ -754,5 +761,61 @@ static LONG LibPixooLoadAnimA(struct PixooHandle *handle __asm("a0"), CONST_STRP
     }
     if (data) FreeVec(data);
     image_results(tags, &a);
+    return err;
+}
+
+/**
+ * @brief Time zone of the Amiga from locale.library.
+ *
+ * loc_GMTOffset counts minutes west of GMT (Central Europe: -60), as the
+ * C libraries of the Amiga read it; locale.library is opened for this
+ * call only.
+ *
+ * @return Minutes east of UTC, 0 without locale.library.
+ */
+static LONG locale_zone(void)
+{
+    struct LocaleBase *LocaleBase;      /* local: used by the inline calls */
+    struct Locale *loc;
+    LONG zone = 0;
+
+    if ((LocaleBase = (struct LocaleBase *)OpenLibrary((STRPTR)"locale.library", 38))) {
+        if ((loc = OpenLocale(NULL))) {
+            zone = -loc->loc_GMTOffset;
+            CloseLocale(loc);
+        }
+        CloseLibrary((struct Library *)LocaleBase);
+    }
+    return zone;
+}
+
+/** @copydoc PixooSetTimeA() */
+static LONG LibPixooSetTimeA(struct PixooHandle *handle __asm("a0"), struct TagItem *tags __asm("a1"))
+{
+    struct TagItem *t;
+    struct DateStamp ds;
+    LONG zone;
+    ULONG utc;
+
+    if (!handle) return PIXOOERR_ARGS;
+    zone = (t = FindTagItem(PIXOOA_TimeZone, tags)) ? (LONG)t->ti_Data : locale_zone();
+    if ((t = FindTagItem(PIXOOA_TimeUTC, tags)))
+        utc = t->ti_Data;
+    else {
+        DateStamp(&ds);
+        utc = px_unix_time(ds.ds_Days, ds.ds_Minute, ds.ds_Tick, zone);
+    }
+    return pxd_set_time(handle, utc, zone, (LONG)GetTagData(PIXOOA_TimeHours, 0, tags));
+}
+
+/** @copydoc PixooGetTime() */
+static LONG LibPixooGetTime(struct PixooHandle *handle __asm("a0"), ULONG *utc __asm("a1"),
+                            STRPTR local __asm("a2"), LONG size __asm("d0"))
+{
+    unsigned long u = 0;
+    LONG err;
+
+    err = pxd_get_time(handle, &u, (char *)local, size);
+    if (!err && utc) *utc = u;
     return err;
 }

@@ -59,6 +59,13 @@ void px_str_add(PxStr *s, const char *t);
 void px_str_num(PxStr *s, long n);
 
 /**
+ * @brief Append an unsigned decimal number.
+ * @param s The string.
+ * @param n The number.
+ */
+void px_str_unum(PxStr *s, unsigned long n);
+
+/**
  * @brief Append text as a JSON string literal, with quotes and escapes.
  *
  * The text is ISO-8859-1 (Amiga); bytes from 0x80 become their UTF-8
@@ -297,6 +304,51 @@ void px_http_header(PxStr *s, const char *host, int port, long bodylen);
 
 /** @} */
 
+/** @name Time */
+/** @{ */
+
+/** Seconds from 1.1.1970 (Unix time, the device's clock) to 1.1.1978
+ *  (start of the Amiga's DateStamp). */
+#define PX_AMIGA_EPOCH 252460800UL
+
+/**
+ * @brief Unix time (UTC) of an Amiga DateStamp.
+ *
+ * The Amiga clock runs in local time; @p zone says how far that is from
+ * UTC. Unsigned, so it lasts until 2106; no 64-bit arithmetic.
+ *
+ * @param days Days since 1.1.1978 (ds_Days).
+ * @param minute Minutes since midnight (ds_Minute).
+ * @param tick Ticks of 1/50 s in the minute (ds_Tick).
+ * @param zone Minutes east of UTC of the local time, e.g. 60 for CET.
+ * @return Seconds since 1.1.1970 00:00 UTC.
+ */
+unsigned long px_unix_time(long days, long minute, long tick, long zone);
+
+/**
+ * @brief Body of Device/SetUTC: <tt>{"Command":"Device/SetUTC","Utc":1672416000}</tt>.
+ * @param s Receives the body.
+ * @param utc Seconds since 1.1.1970 UTC.
+ */
+void px_cmd_utc(PxStr *s, unsigned long utc);
+
+/**
+ * @brief Body of Sys/TimeZone: <tt>{"Command":"Sys/TimeZone","TimeZoneValue":"GMT-1"}</tt>
+ *        for Central European Time.
+ *
+ * The sign is that of POSIX TZ strings, the opposite of the usual
+ * notation: "GMT-1" is one hour <b>east</b> of UTC. Found on a Pixoo 64
+ * (29.11.2026): with "GMT+1" it showed Central European Time two hours
+ * late. Divoom's only example is "GMT-5". Offsets that are not whole
+ * hours are written "GMT-5:30" (assumed, not confirmed).
+ *
+ * @param s Receives the body.
+ * @param zone Minutes east of UTC.
+ */
+void px_cmd_timezone(PxStr *s, long zone);
+
+/** @} */
+
 /** @name Answers */
 /** @{ */
 
@@ -375,6 +427,21 @@ int px_http_status(const char *buf, long len);
  * @return Non-zero if the field was found with a numeric value.
  */
 int px_json_int(const char *json, long len, const char *key, long *value);
+
+/**
+ * @brief Copy a string field of a JSON object.
+ *
+ * Same simple search as px_json_int(). Escapes are copied as they are
+ * (the device's time strings have none). The copy is cut to fit.
+ *
+ * @param json The JSON text.
+ * @param len Its length.
+ * @param key The field name.
+ * @param[out] buf Receives the value, NUL-terminated.
+ * @param cap Size of buf (at least 1).
+ * @return Non-zero if the field was found with a string value.
+ */
+int px_json_str(const char *json, long len, const char *key, char *buf, long cap);
 
 /** @} */
 

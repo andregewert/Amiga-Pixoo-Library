@@ -140,4 +140,17 @@ typedef ULONG _sfdc_vararg;
     ({_sfdc_vararg _tags[] = { ___tag1, __VA_ARGS__ }; PixooLoadAnimA((___handle), (___name), (struct TagItem *) _tags); })
 #endif /* !NO_INLINE_STDARG */
 
+#define PixooSetTimeA(___handle, ___tags) \
+      LP2(0xb4, LONG, PixooSetTimeA , struct PixooHandle *, ___handle, a0, struct TagItem *, ___tags, a1,\
+      , PIXOO_BASE_NAME)
+
+#ifndef NO_INLINE_STDARG
+#define PixooSetTime(___handle, ___tag1, ...) \
+    ({_sfdc_vararg _tags[] = { ___tag1, __VA_ARGS__ }; PixooSetTimeA((___handle), (struct TagItem *) _tags); })
+#endif /* !NO_INLINE_STDARG */
+
+#define PixooGetTime(___handle, ___utc, ___local, ___size) \
+      LP4(0xba, LONG, PixooGetTime , struct PixooHandle *, ___handle, a0, ULONG *, ___utc, a1, STRPTR, ___local, a2, LONG, ___size, d0,\
+      , PIXOO_BASE_NAME)
+
 #endif /* !_INLINE_PIXOO_H */

@@ -29,4 +29,6 @@ PixooSetFont(handle,font)(a0,a1)
 PixooFontHeight(handle,baseline)(a0,a1)
 PixooLoadImageA(handle,name,tags)(a0,a1,a2)
 PixooLoadAnimA(handle,name,tags)(a0,a1,a2)
+PixooSetTimeA(handle,tags)(a0,a1)
+PixooGetTime(handle,utc,local,size)(a0,a1,a2,d0)
 ##end

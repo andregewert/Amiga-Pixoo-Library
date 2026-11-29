@@ -18,10 +18,14 @@ Usage: mockpixoo.py [--port 18080] [--log FILE] [--ppm FILE] [--bind 0.0.0.0]
 """
 import argparse
 import base64
+import datetime
 import json
 import sys
 import zlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+# clock of the device (Device/SetUTC, Sys/TimeZone); it does not run
+CLOCK = {"utc": 0, "zone": "GMT+0"}
 
 STATE = {
     "Brightness": 100, "RotationFlag": 0, "ClockTime": 60, "GalleryTime": 60,
@@ -104,6 +108,18 @@ class Handler(BaseHTTPRequestHandler):
             STATE["CurClockId"] = cmd.get("ClockId", 0)
         elif name == "Channel/GetAllConf":
             reply.update(STATE)
+        elif name == "Sys/TimeZone":
+            CLOCK["zone"] = cmd.get("TimeZoneValue", "GMT+0")
+        elif name == "Device/SetUTC":
+            CLOCK["utc"] = cmd.get("Utc", 0)
+        elif name == "Device/GetDeviceTime":
+            # POSIX sign, as on the real device: "GMT-1" is one hour east of UTC
+            z = CLOCK["zone"][3:] or "+0"
+            h, _, m = z[1:].partition(":")
+            east = (int(h) * 60 + int(m or 0)) * (1 if z[0] == "-" else -1)
+            t = datetime.datetime.fromtimestamp(CLOCK["utc"] + east * 60, datetime.timezone.utc)
+            reply["UTCTime"] = CLOCK["utc"]
+            reply["LocalTime"] = t.strftime("%Y-%m-%d %H:%M:%S")
         elif name == "Draw/GetHttpGifId":
             reply["PicId"] = 1
         elif name == "Test/Fail":

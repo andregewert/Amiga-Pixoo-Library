@@ -7,6 +7,7 @@ network, plus the Shell tool **PixooCtl**. It was inspired by the Python library
 ## Features
 
 - Display on/off, brightness, channel, clock face
+- Set the device's clock to the Amiga's clock (time zone from the Locale preferences), 12/24 hour mode
 - Read device settings (`Channel/GetAllConf`)
 - Send any JSON command and get the answer back
 - 64×64 framebuffer (16/32 also supported) with pixels, lines, rectangles, text and direct
@@ -37,7 +38,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
          COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
          SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
          ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
-         RANDOM/S
+         RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N
 ```
 
 | Option | Meaning |
@@ -47,6 +48,9 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
 | `BRIGHTNESS=n` | brightness 0–100 |
 | `CHANNEL=n` | 0 clock faces, 1 cloud, 2 visualizer, 3 custom |
 | `CLOCK=n` | clock face id |
+| `SETTIME` | set the device's clock to the Amiga's clock and time zone |
+| `ZONE=+h[:mm]` | time zone for `SETTIME` in hours east of UTC, e.g. `+1`, `-5`, `+5:30` (default: Locale preferences) |
+| `HOURS=n` | hour mode of the clock faces, 12 or 24 (forgotten when the device is switched off) |
 | `FILL=RRGGBB` | fill the display with one colour |
 | `TEST` | show a test pattern |
 | `FONT=name/size` | Amiga font for `TEXT`, `TIME` and `CHARSET`, e.g. `FONT=SevenAlone/7` |
@@ -75,7 +79,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
 | `DEMO=n` | bouncing square for n frames, prints frames/s |
 | `CMD=json` | send a raw JSON command and print the answer |
 | `GET=key` | print one setting, e.g. `GET=Brightness` |
-| `INFO` | print all settings |
+| `INFO` | print all settings and the device's time |
 | `PORT`, `TIMEOUT`, `SIZE` | port (80), timeout in s (5), display size (64) |
 
 `FILL`, `TEST`, `CHARSET`, `IMAGE`, `TEXT` and `TIME` draw on top of each other; the result is

@@ -15,6 +15,7 @@ slideshows on the Pixoo, straight from your Amiga.
 Features
 --------
  - display on/off, brightness, channel, clock face, device settings
+ - sets the device's clock to the Amiga's clock
  - 64x64 framebuffer with pixels, lines, rectangles and text, sent to
    the display with one call
  - built-in pixel font, and any Amiga bitmap font (topaz, SevenAlone ...)
@@ -48,13 +49,17 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
  SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
  ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
- RANDOM/S
+ RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N
 
  HOST              IP address or name of the Pixoo
  ON, OFF           switch the display on or off
  BRIGHTNESS=n      brightness 0-100
  CHANNEL=n         0 clock faces, 1 cloud, 2 visualizer, 3 custom
  CLOCK=n           clock face id
+ SETTIME           set the device's clock to the Amiga's clock
+ ZONE=+h[:mm]      time zone for SETTIME, hours east of UTC, e.g. +1,
+                   -5, +5:30 (default: Locale preferences)
+ HOURS=n           12 or 24 hour clock faces (until switched off)
  FILL=RRGGBB       fill the display with one colour
  TEST              test pattern
  FONT=name/size    Amiga font for TEXT, TIME and CHARSET, e.g. topaz/8
@@ -85,7 +90,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  DEMO=n            bouncing square for n frames, prints frames per second
  CMD=json          send a raw JSON command and print the answer
  GET=key           print one setting, e.g. GET=Brightness
- INFO              print all settings
+ INFO              print all settings and the device's time
  PORT, TIMEOUT, SIZE  port (80), timeout in s (5), display size (64)
 
 FILL, TEST, CHARSET, IMAGE, TEXT and TIME draw on top of each other; the
@@ -97,6 +102,7 @@ Examples:
  PixooCtl 192.168.1.50 FONT=topaz/8 FILL=000000 TIME COLOR=00FF00
  PixooCtl 192.168.1.50 FILL=000000 ANIM=cat.gif FRAMES=20
  PixooCtl 192.168.1.50 SHOW=Work:Pictures PATTERN=#?.iff RANDOM REPEAT
+ PixooCtl 192.168.1.50 SETTIME HOURS=24
 
 Demo
 ----
@@ -136,6 +142,8 @@ Contents
 History
 -------
 1.1 (not released yet)
+ - new: set the device's clock to the Amiga's clock (PixooSetTimeA(),
+   PixooGetTime(); PixooCtl SETTIME, ZONE, HOURS)
  - new Workbench icons by Martin "Mason" Merz
 
 1.0 (13.11.2026)
@@ -160,6 +168,7 @@ Text, eine Uhr und Diashows auf dem Pixoo, direkt vom Amiga.
 Funktionen
 ----------
  - Anzeige an/aus, Helligkeit, Kanal, Zifferblatt, Geräteeinstellungen
+ - stellt die Uhr des Geräts nach der Amiga-Uhr
  - 64x64-Framebuffer mit Pixeln, Linien, Rechtecken und Text, mit einem
    Aufruf an die Anzeige geschickt
  - eingebauter Pixelfont und jeder Amiga-Bitmap-Font (topaz, SevenAlone ...)
@@ -195,13 +204,17 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
  SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
  ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
- RANDOM/S
+ RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N
 
  HOST              IP-Adresse oder Name des Pixoo
  ON, OFF           Anzeige an- oder ausschalten
  BRIGHTNESS=n      Helligkeit 0-100
  CHANNEL=n         0 Zifferblätter, 1 Cloud, 2 Visualizer, 3 eigene Seiten
  CLOCK=n           Nummer des Zifferblatts
+ SETTIME           Uhr des Geräts nach der Amiga-Uhr stellen
+ ZONE=+h[:mm]      Zeitzone für SETTIME, Stunden östlich von UTC, z. B.
+                   +1, -5, +5:30 (Vorgabe: Locale-Einstellungen)
+ HOURS=n           Zifferblätter mit 12 oder 24 Stunden (bis zum Ausschalten)
  FILL=RRGGBB       Anzeige mit einer Farbe füllen
  TEST              Testbild
  FONT=name/größe   Amiga-Font für TEXT, TIME und CHARSET, z. B. topaz/8
@@ -234,7 +247,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  DEMO=n            springendes Quadrat für n Bilder, gibt Bilder/s aus
  CMD=json          JSON-Befehl senden und Antwort ausgeben
  GET=key           eine Einstellung ausgeben, z. B. GET=Brightness
- INFO              alle Einstellungen ausgeben
+ INFO              alle Einstellungen und die Uhrzeit des Geräts ausgeben
  PORT, TIMEOUT, SIZE  Port (80), Timeout in s (5), Anzeigegröße (64)
 
 FILL, TEST, CHARSET, IMAGE, TEXT und TIME zeichnen übereinander; das
@@ -246,6 +259,7 @@ Beispiele:
  PixooCtl 192.168.1.50 FONT=topaz/8 FILL=000000 TIME COLOR=00FF00
  PixooCtl 192.168.1.50 FILL=000000 ANIM=cat.gif FRAMES=20
  PixooCtl 192.168.1.50 SHOW=Work:Pictures PATTERN=#?.iff RANDOM REPEAT
+ PixooCtl 192.168.1.50 SETTIME HOURS=24
 
 Demo
 ----
@@ -286,6 +300,8 @@ Inhalt
 Versionsgeschichte
 ------------------
 1.1 (noch nicht veröffentlicht)
+ - neu: Uhr des Geräts nach der Amiga-Uhr stellen (PixooSetTimeA(),
+   PixooGetTime(); PixooCtl SETTIME, ZONE, HOURS)
  - neue Workbench-Icons von Martin "Mason" Merz
 
 1.0 (13.11.2026)
