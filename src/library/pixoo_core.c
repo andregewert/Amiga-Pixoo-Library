@@ -396,12 +396,27 @@ void px_cmd_timezone(PxStr *s, long zone)
 
 void px_cmd_buzzer(PxStr *s, long on, long off, long total)
 {
-    px_str_add(s, "{\"Command\":\"Device/PlayBuzzer\",\"ActiveTimeInCycle\":");
-    px_str_num(s, on);
-    px_str_add(s, ",\"OffTimeInCycle\":");
-    px_str_num(s, off);
-    px_str_add(s, ",\"PlayTotalTime\":");
-    px_str_num(s, total);
+    static const char *const keys[] = { "ActiveTimeInCycle", "OffTimeInCycle", "PlayTotalTime" };
+    long v[3];
+
+    v[0] = on;
+    v[1] = off;
+    v[2] = total;
+    px_cmd_ints(s, "Device/PlayBuzzer", keys, v, 3);
+}
+
+void px_cmd_ints(PxStr *s, const char *command, const char *const *keys, const long *values, int n)
+{
+    int i;
+
+    px_str_add(s, "{\"Command\":");
+    px_str_json(s, command);
+    for (i = 0; i < n; i++) {
+        str_char(s, ',');
+        px_str_json(s, keys[i]);
+        str_char(s, ':');
+        px_str_num(s, values[i]);
+    }
     str_char(s, '}');
 }
 

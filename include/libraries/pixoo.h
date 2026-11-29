@@ -109,6 +109,20 @@ struct PixooHandle;
 #define PIXOODIR_RIGHT     1    /**< text scrolls to the right */
 /** @} */
 
+/** @name Actions for PixooSetStopwatch() */
+/** @{ */
+#define PIXOOWATCH_STOP    0    /**< stop (pause) the stopwatch */
+#define PIXOOWATCH_START   1    /**< start or continue it */
+#define PIXOOWATCH_RESET   2    /**< set it back to zero */
+/** @} */
+
+/** Longest countdown of PixooSetTimer() in seconds (99:59, the library's
+ *  limit: Divoom documents none). */
+#define PIXOO_TIMER_MAX    5999
+
+/** Highest score of PixooSetScoreboard(). */
+#define PIXOO_SCORE_MAX    999
+
 /** Line height of the built-in font in pixels (5 above the baseline, 1 descender, 1 gap);
  *  for the current font see PixooFontHeight(). */
 #define PIXOO_FONTLINE     7
@@ -342,6 +356,41 @@ struct PixooHandle;
  * Type: LONG *. Default: NULL.
  */
 #define PIXOOA_SourceFrames (PIXOOA_Dummy + 29)
+
+/** @} */
+
+/** @name Tags for PixooDrawScreenA()
+ *
+ * The part of the screen to draw (default: all of it). PixooDrawScreenA()
+ * also takes #PIXOOA_ImageX, #PIXOOA_ImageY, #PIXOOA_ImageWidth,
+ * #PIXOOA_ImageHeight and #PIXOOA_ImageEnlarge for the box on the
+ * display.
+ */
+/** @{ */
+
+/** @brief Left edge of the part, in screen pixels. Type: LONG. Default: 0. */
+#define PIXOOA_ScreenLeft  (PIXOOA_Dummy + 40)
+
+/** @brief Top edge of the part. Type: LONG. Default: 0. */
+#define PIXOOA_ScreenTop   (PIXOOA_Dummy + 41)
+
+/** @brief Width of the part. Type: LONG. Default: the rest of the screen's width. */
+#define PIXOOA_ScreenWidth (PIXOOA_Dummy + 42)
+
+/** @brief Height of the part. Type: LONG. Default: the rest of the screen's height. */
+#define PIXOOA_ScreenHeight (PIXOOA_Dummy + 43)
+
+/**
+ * @brief Keep the proportions the screen has on the monitor.
+ *
+ * Pixels of many Amiga modes are not square (a hires screen of 640 x 256
+ * has pixels twice as high as wide). With TRUE the picture is fitted
+ * with the pixel aspect of the display mode; with FALSE every pixel
+ * counts as square.
+ *
+ * Type: BOOL. Default: TRUE.
+ */
+#define PIXOOA_ScreenAspect (PIXOOA_Dummy + 44)
 
 /** @} */
 

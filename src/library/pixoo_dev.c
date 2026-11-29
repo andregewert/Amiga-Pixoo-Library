@@ -141,6 +141,54 @@ long pxd_buzzer(struct PixooHandle *h, long on, long off, long total)
 }
 
 /**
+ * @brief Send a command with several integer parameters.
+ * @param h The handle.
+ * @param command The command name.
+ * @param keys Names of the parameters.
+ * @param values Their values.
+ * @param n Number of parameters.
+ * @return An error code.
+ */
+static long send_ints(struct PixooHandle *h, const char *command, const char *const *keys,
+                      const long *values, int n)
+{
+    char buf[PX_CMDLEN];
+    PxStr s;
+
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_ints(&s, command, keys, values, n);
+    if (s.overflow) return PIXOOERR_ARGS;
+    return pxd_request(h, buf, s.len, 0, 0, 0);
+}
+
+long pxd_timer(struct PixooHandle *h, long seconds, long start)
+{
+    static const char *const keys[] = { "Minute", "Second", "Status" };
+    long v[3];
+
+    if (!h || seconds < 0 || seconds > PIXOO_TIMER_MAX) return PIXOOERR_ARGS;
+    v[0] = seconds / 60;
+    v[1] = seconds % 60;
+    v[2] = start != 0;
+    /* the firmware tested ignores a stop with 0:00 but takes one with any
+       length (seen with the running length; others assumed) */
+    if (!start && !seconds) v[1] = 1;
+    return send_ints(h, "Tools/SetTimer", keys, v, 3);
+}
+
+long pxd_scoreboard(struct PixooHandle *h, long blue, long red)
+{
+    static const char *const keys[] = { "BlueScore", "RedScore" };
+    long v[2];
+
+    if (!h || blue < 0 || blue > PIXOO_SCORE_MAX || red < 0 || red > PIXOO_SCORE_MAX)
+        return PIXOOERR_ARGS;
+    v[0] = blue;
+    v[1] = red;
+    return send_ints(h, "Tools/SetScoreBoard", keys, v, 2);
+}
+
+/**
  * @brief Reset the device's picture counter if it is due.
  *
  * Before the first picture, after an error and every refreshlimit
@@ -200,7 +248,13 @@ long pxd_place(struct PixooHandle *h, PxImageArgs *a, long sw, long sh, PxScaler
     a->srcw = sw;
     a->srch = sh;
     if (a->w < 1 || a->w > PX_MAXSIZE || a->h < 1 || a->h > PX_MAXSIZE) return PIXOOERR_ARGS;
-    px_fit(sw, sh, a->w, a->h, a->enlarge, &dw, &dh);
+    if (a->aspx > 0 && a->aspy > 0 && a->aspx <= 1000 && a->aspy <= 1000) {
+        /* size on the monitor, in units of the narrower pixel side */
+        long m = a->aspx < a->aspy ? a->aspx : a->aspy;
+
+        px_fit(sw * a->aspx / m, sh * a->aspy / m, a->w, a->h, a->enlarge, &dw, &dh);
+    } else
+        px_fit(sw, sh, a->w, a->h, a->enlarge, &dw, &dh);
     if (!px_scaler_init(s, fb, h->size, sw, sh, a->x + (a->w - dw) / 2, a->y + (a->h - dh) / 2, dw, dh))
         return PIXOOERR_FORMAT;
     return PIXOOERR_OK;

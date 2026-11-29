@@ -9,6 +9,7 @@ network, plus the Shell tool **PixooCtl**. It was inspired by the Python library
 - Display on/off, brightness, channel, clock face
 - Set the device's clock to the Amiga's clock (time zone from the Locale preferences), 12/24 hour mode
 - Sound the device's buzzer
+- The device's tools: countdown, stopwatch, scoreboard, noise meter
 - Read device settings (`Channel/GetAllConf`)
 - Send any JSON command and get the answer back
 - 64×64 framebuffer (16/32 also supported) with pixels, lines, rectangles, text and direct
@@ -20,6 +21,7 @@ network, plus the Shell tool **PixooCtl**. It was inspired by the Python library
   with their aspect ratio kept; transparency is blended over the background
 - GIF animations (decoded by the library, up to 59 frames) played by the device
 - PixooCtl: slideshow of all pictures in a drawer
+- Mirror an Amiga screen (or part of it) on the display, also HAM, EHB and graphics card screens
 - Works with any bsdsocket.library TCP/IP stack (Roadshow, AmiTCP, Miami). Plain HTTP, so no
   SSL library is needed.
 - Timeouts, and Ctrl-C interrupts network calls
@@ -39,7 +41,8 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
          COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
          SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
          ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
-         RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K
+         RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K,
+         TIMER/K,STOPWATCH/K,SCORE/K,NOISE/K,MIRROR/K,REGION/K
 ```
 
 | Option | Meaning |
@@ -52,6 +55,12 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
 | `SETTIME` | set the device's clock to the Amiga's clock and time zone |
 | `ZONE=+h[:mm]` | time zone for `SETTIME` in hours east of UTC, e.g. `+1`, `-5`, `+5:30` (default: Locale preferences) |
 | `BUZZER=ms[/on/off]` | sound the buzzer: one beep of `ms`, or beeps of `on` ms with `off` ms pauses for `ms` in all (at most 60000) |
+| `TIMER=m:ss` | start the countdown (also seconds alone, or `STOP`) |
+| `STOPWATCH=x` | stopwatch: `START`, `STOP` or `RESET` |
+| `SCORE=blue:red` | show the scoreboard, scores 0–999 |
+| `NOISE=ON` | noise meter on or off (the Pixoo 64 tested crashes on a picture sent afterwards) |
+| `MIRROR=screen` | mirror a public screen until Ctrl-C (`FRONT`: the frontmost public screen); sent only when it changes, `DELAY` = least ms per picture, `FILL` = background |
+| `REGION=x,y,w,h` | part of the screen for `MIRROR` |
 | `HOURS=n` | hour mode of the clock faces, 12 or 24 (forgotten when the device is switched off) |
 | `FILL=RRGGBB` | fill the display with one colour |
 | `TEST` | show a test pattern |

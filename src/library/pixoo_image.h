@@ -107,6 +107,32 @@ void px_scaler_row(PxScaler *s, const unsigned char *argb);
  */
 void px_key_row(unsigned char *argb, long width, long key);
 
+/** How the pens of a planar screen become colours (px_pens_row()). */
+enum {
+    PX_PENS_PLAIN,      /**< pen = palette entry */
+    PX_PENS_EHB,        /**< Extra Halfbrite: pens 32-63 are 0-31 at half brightness */
+    PX_PENS_HAM6,       /**< Hold-and-Modify with 6 planes (16 base colours) */
+    PX_PENS_HAM8        /**< Hold-and-Modify with 8 planes (64 base colours, AGA) */
+};
+
+/**
+ * @brief Turn a row of pens (as ReadPixelArray8() delivers them) into
+ *        opaque ARGB pixels.
+ *
+ * HAM rows start with colour 0 at their left edge, as on the screen, so
+ * the row must begin at the left edge of the screen for exact colours
+ * (a part further right starts from colour 0 instead of the colour the
+ * display has there).
+ *
+ * @param pens The pens.
+ * @param width Number of pixels.
+ * @param palette The colours 0xRRGGBB, 256 entries (unused ones 0).
+ * @param mode #PX_PENS_PLAIN, #PX_PENS_EHB, #PX_PENS_HAM6 or #PX_PENS_HAM8.
+ * @param[out] argb Receives the row, 4 bytes per pixel.
+ */
+void px_pens_row(const unsigned char *pens, long width, const unsigned long *palette, int mode,
+                 unsigned char *argb);
+
 /** @} */
 
 /** @name GIF decoding */

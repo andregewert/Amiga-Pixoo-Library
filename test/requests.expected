@@ -20,6 +20,11 @@ Device/SetUTC Utc=1672416000
 Device/GetDeviceTime
 Device/PlayBuzzer ActiveTimeInCycle=200 OffTimeInCycle=0 PlayTotalTime=200
 Device/PlayBuzzer ActiveTimeInCycle=500 OffTimeInCycle=500 PlayTotalTime=3000
+Tools/SetTimer Minute=5 Second=30 Status=1
+Tools/SetTimer Minute=0 Second=1 Status=0
+Tools/SetStopWatch Status=2
+Tools/SetScoreBoard BlueScore=3 RedScore=999
+Tools/SetNoiseStatus NoiseStatus=1
 Draw/SendHttpText TextId=3 TextString="Gr\u00fc\u00dfe vom Amiga" TextWidth=56 align=2 color="#12AB34" dir=1 font=2 speed=50 x=0 y=40
 Draw/ClearHttpText
 Draw/ResetHttpGifId

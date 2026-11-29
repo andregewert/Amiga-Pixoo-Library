@@ -362,6 +362,17 @@ void px_cmd_timezone(PxStr *s, long zone);
  */
 void px_cmd_buzzer(PxStr *s, long on, long off, long total);
 
+/**
+ * @brief Body of a command with several integer parameters, e.g.
+ *        <tt>{"Command":"Tools/SetScoreBoard","BlueScore":3,"RedScore":1}</tt>.
+ * @param s Receives the body.
+ * @param command The command name.
+ * @param keys Names of the parameters.
+ * @param values Their values.
+ * @param n Number of parameters.
+ */
+void px_cmd_ints(PxStr *s, const char *command, const char *const *keys, const long *values, int n);
+
 /** @} */
 
 /** @name Answers */

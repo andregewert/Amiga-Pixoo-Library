@@ -16,6 +16,7 @@ Features
 --------
  - display on/off, brightness, channel, clock face, device settings
  - sets the device's clock to the Amiga's clock, sounds its buzzer
+ - the device's tools: countdown, stopwatch, scoreboard, noise meter
  - 64x64 framebuffer with pixels, lines, rectangles and text, sent to
    the display with one call
  - built-in pixel font, and any Amiga bitmap font (topaz, SevenAlone ...)
@@ -26,6 +27,7 @@ Features
  - GIF animations (decoded by the library, up to 59 frames), played by
    the device on its own
  - PixooCtl: slideshow of a drawer, sorted or in random order
+ - mirrors an Amiga screen on the display (also HAM, EHB, graphics cards)
  - any TCP/IP stack with bsdsocket.library (Roadshow, AmiTCP, Miami);
    plain HTTP, no SSL library needed
  - 68000 or better; network calls can be stopped with Ctrl-C
@@ -49,7 +51,8 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
  SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
  ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
- RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K
+ RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K,
+ TIMER/K,STOPWATCH/K,SCORE/K,NOISE/K,MIRROR/K,REGION/K
 
  HOST              IP address or name of the Pixoo
  ON, OFF           switch the display on or off
@@ -60,6 +63,14 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  ZONE=+h[:mm]      time zone for SETTIME, hours east of UTC, e.g. +1,
                    -5, +5:30 (default: Locale preferences)
  HOURS=n           12 or 24 hour clock faces (until switched off)
+ TIMER=m:ss        start the countdown (also seconds alone, or STOP)
+ STOPWATCH=x       stopwatch: START, STOP or RESET
+ SCORE=blue:red    show the scoreboard, scores 0-999
+ NOISE=ON          noise meter on or off (the Pixoo 64 tested crashes on
+                   a picture sent afterwards)
+ MIRROR=screen     mirror a public screen until Ctrl-C (FRONT: the
+                   frontmost public screen); DELAY: least ms per picture
+ REGION=x,y,w,h    part of the screen for MIRROR
  BUZZER=ms[/on/off]  sound the buzzer: one beep of ms, or beeps of on ms
                    with off ms pauses for ms in all (at most 60000)
  FILL=RRGGBB       fill the display with one colour
@@ -105,6 +116,7 @@ Examples:
  PixooCtl 192.168.1.50 FILL=000000 ANIM=cat.gif FRAMES=20
  PixooCtl 192.168.1.50 SHOW=Work:Pictures PATTERN=#?.iff RANDOM REPEAT
  PixooCtl 192.168.1.50 SETTIME HOURS=24
+ PixooCtl 192.168.1.50 MIRROR=Workbench DELAY=500
 
 Demo
 ----
@@ -147,6 +159,11 @@ History
  - new: set the device's clock to the Amiga's clock (PixooSetTimeA(),
    PixooGetTime(); PixooCtl SETTIME, ZONE, HOURS)
  - new: sound the device's buzzer (PixooPlayBuzzer(); PixooCtl BUZZER)
+ - new: the device's tools (PixooSetTimer(), PixooSetStopwatch(),
+   PixooSetScoreboard(), PixooSetNoiseMeter(); PixooCtl TIMER, STOPWATCH,
+   SCORE, NOISE)
+ - new: mirror a screen (PixooDrawScreenA(); PixooCtl MIRROR, REGION)
+ - the demo script shows the new features too
  - new Workbench icons by Martin "Mason" Merz
 
 1.0 (13.11.2026)
@@ -172,6 +189,7 @@ Funktionen
 ----------
  - Anzeige an/aus, Helligkeit, Kanal, Zifferblatt, Geräteeinstellungen
  - stellt die Uhr des Geräts nach der Amiga-Uhr, lässt den Summer ertönen
+ - Werkzeuge des Geräts: Countdown, Stoppuhr, Anzeigetafel, Lautstärkemesser
  - 64x64-Framebuffer mit Pixeln, Linien, Rechtecken und Text, mit einem
    Aufruf an die Anzeige geschickt
  - eingebauter Pixelfont und jeder Amiga-Bitmap-Font (topaz, SevenAlone ...)
@@ -182,6 +200,8 @@ Funktionen
  - GIF-Animationen (von der Library dekodiert, bis 59 Bilder), die das
    Gerät selbstständig abspielt
  - PixooCtl: Diashow einer Schublade, sortiert oder in zufälliger Folge
+ - spiegelt einen Amiga-Bildschirm auf das Display (auch HAM, EHB,
+   Grafikkarten)
  - jeder TCP/IP-Stack mit bsdsocket.library (Roadshow, AmiTCP, Miami);
    nur HTTP, keine SSL-Bibliothek nötig
  - 68000 oder besser; Netzwerkzugriffe lassen sich mit Ctrl-C abbrechen
@@ -207,7 +227,8 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
  SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
  ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
- RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K
+ RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K,
+ TIMER/K,STOPWATCH/K,SCORE/K,NOISE/K,MIRROR/K,REGION/K
 
  HOST              IP-Adresse oder Name des Pixoo
  ON, OFF           Anzeige an- oder ausschalten
@@ -218,6 +239,14 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  ZONE=+h[:mm]      Zeitzone für SETTIME, Stunden östlich von UTC, z. B.
                    +1, -5, +5:30 (Vorgabe: Locale-Einstellungen)
  HOURS=n           Zifferblätter mit 12 oder 24 Stunden (bis zum Ausschalten)
+ TIMER=m:ss        Countdown starten (auch nur Sekunden, oder STOP)
+ STOPWATCH=x       Stoppuhr: START, STOP oder RESET
+ SCORE=blau:rot    Anzeigetafel zeigen, Punkte 0-999
+ NOISE=ON          Lautstärkemesser an (ON) oder aus (OFF); der getestete
+                   Pixoo 64 stürzt bei einem danach gesendeten Bild ab
+ MIRROR=schirm     öffentlichen Bildschirm spiegeln bis Ctrl-C (FRONT: der
+                   vorderste); DELAY: mindestens ms pro Bild
+ REGION=x,y,b,h    Ausschnitt des Bildschirms für MIRROR
  BUZZER=ms[/an/aus]  Summer: ein Ton von ms, oder Töne von an ms mit aus ms
                    Pause, insgesamt ms (höchstens 60000)
  FILL=RRGGBB       Anzeige mit einer Farbe füllen
@@ -265,6 +294,7 @@ Beispiele:
  PixooCtl 192.168.1.50 FILL=000000 ANIM=cat.gif FRAMES=20
  PixooCtl 192.168.1.50 SHOW=Work:Pictures PATTERN=#?.iff RANDOM REPEAT
  PixooCtl 192.168.1.50 SETTIME HOURS=24
+ PixooCtl 192.168.1.50 MIRROR=Workbench DELAY=500
 
 Demo
 ----
@@ -308,6 +338,11 @@ Versionsgeschichte
  - neu: Uhr des Geräts nach der Amiga-Uhr stellen (PixooSetTimeA(),
    PixooGetTime(); PixooCtl SETTIME, ZONE, HOURS)
  - neu: Summer des Geräts (PixooPlayBuzzer(); PixooCtl BUZZER)
+ - neu: Werkzeuge des Geräts (PixooSetTimer(), PixooSetStopwatch(),
+   PixooSetScoreboard(), PixooSetNoiseMeter(); PixooCtl TIMER, STOPWATCH,
+   SCORE, NOISE)
+ - neu: Bildschirm spiegeln (PixooDrawScreenA(); PixooCtl MIRROR, REGION)
+ - das Demo-Skript zeigt auch die neuen Funktionen
  - neue Workbench-Icons von Martin "Mason" Merz
 
 1.0 (13.11.2026)

@@ -305,6 +305,33 @@ static void scaler_tests(void)
         check(key[0] == 255 && key[4] == 255 && key[8] == 255, "px_key_row: no key, all opaque");
     }
 
+    {
+        static unsigned long pal[256];
+        unsigned char argb[5 * 4];
+        static const unsigned char plain[2] = { 1, 255 };
+        static const unsigned char ehb[2] = { 1, 33 };
+        /* HAM6: base 1, then blue 0xF, red 0x8, green 0x1, base 0 */
+        static const unsigned char ham6[5] = { 0x01, 0x1F, 0x28, 0x31, 0x00 };
+        /* HAM8: base 1, then blue 63, red 0, green 32: new upper 6 bits, old lower 2 */
+        static const unsigned char ham8[4] = { 0x01, 0x7F, 0x80, 0xE0 };
+
+        pal[0] = 0x102030UL;
+        pal[1] = 0xFF8042UL;
+        pal[255] = 0x0000FFUL;
+        px_pens_row(plain, 2, pal, PX_PENS_PLAIN, argb);
+        check(argb[0] == 255 && argb[1] == 0xFF && argb[2] == 0x80 && argb[3] == 0x42 && argb[7] == 0xFF,
+              "px_pens_row plain");
+        px_pens_row(ehb, 2, pal, PX_PENS_EHB, argb);
+        check(argb[5] == 0x7F && argb[6] == 0x40 && argb[7] == 0x21, "px_pens_row EHB half bright");
+        px_pens_row(ham6, 5, pal, PX_PENS_HAM6, argb);
+        check(argb[7] == 0xFF && argb[5] == 0xFF && argb[9] == 0x88 && argb[11] == 0xFF
+              && argb[14] == 0x11 && argb[13] == 0x88 && argb[17] == 0x10 && argb[19] == 0x30,
+              "px_pens_row HAM6");
+        px_pens_row(ham8, 4, pal, PX_PENS_HAM8, argb);
+        check(argb[7] == 0xFE && argb[9] == 0x03 && argb[11] == 0xFE && argb[14] == 0x80,
+              "px_pens_row HAM8 keeps the low bits");
+    }
+
     px_fill(fb, 16, 0);
     px_scaler_init(&s, fb, 16, 4, 2, 1, 1, 2, 1);
     px_scaler_row(&s, rows[0]);
@@ -509,10 +536,31 @@ static void device_tests(const char *host, int port)
         check(strcmp(local, "2022-12-30 21:30:00") == 0, "time in +5:30");
         check_err(pxd_set_time(h, 0, 15 * 60, 0), PIXOOERR_ARGS, "time zone +15 refused");
     }
+    {
+        PxImageArgs a = { 0, 0, 64, 64, 0, 0, PX_MAXFRAMES, 0, 0, 0, 0, 0 };
+        PxScaler sc;
+
+        check_err(pxd_place(h, &a, 640, 256, &sc, h->fb), 0, "place 640x256 with square pixels");
+        check(sc.dw == 64 && sc.dh == 26, "640x256 square: 64x26");
+        a.aspx = 22;
+        a.aspy = 44;
+        check_err(pxd_place(h, &a, 640, 256, &sc, h->fb), 0, "place hires 640x256");
+        check(sc.dw == 64 && sc.dh == 51, "hires pixels 1:2: 64x51 like on the monitor");
+        a.aspx = a.aspy = 44;
+        check_err(pxd_place(h, &a, 32, 16, &sc, h->fb), 0, "place small lores part");
+        check(sc.dw == 32 && sc.dh == 16, "square aspect does not enlarge a small part");
+    }
     check_err(pxd_buzzer(h, 200, 0, 200), 0, "buzzer: one beep");
     check_err(pxd_buzzer(h, 500, 500, 3000), 0, "buzzer: three beeps");
     check_err(pxd_buzzer(h, 0, 0, 200), PIXOOERR_ARGS, "buzzer: no sound refused");
     check_err(pxd_buzzer(h, 200, 0, 60001), PIXOOERR_ARGS, "buzzer: over 60 s refused");
+    check_err(pxd_timer(h, 5 * 60 + 30, 1), 0, "countdown 5:30 started");
+    check_err(pxd_timer(h, 0, 0), 0, "countdown stopped");
+    check_err(pxd_timer(h, PIXOO_TIMER_MAX + 1, 1), PIXOOERR_ARGS, "countdown over 99:59 refused");
+    check_err(pxd_simple(h, "Tools/SetStopWatch", "Status", PIXOOWATCH_RESET), 0, "stopwatch reset");
+    check_err(pxd_scoreboard(h, 3, 999), 0, "scoreboard 3:999");
+    check_err(pxd_scoreboard(h, 1000, 0), PIXOOERR_ARGS, "score 1000 refused");
+    check_err(pxd_simple(h, "Tools/SetNoiseStatus", "NoiseStatus", 1), 0, "noise meter on");
 
     {
         PxText t = { "Gr\xfc\xdf" "e vom Amiga", 3, 0, 40, 1, 2, 56, 50, 2, 0x12AB34 };

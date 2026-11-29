@@ -157,4 +157,29 @@ typedef ULONG _sfdc_vararg;
       LP4(0xc0, LONG, PixooPlayBuzzer , struct PixooHandle *, ___handle, a0, LONG, ___on, d0, LONG, ___off, d1, LONG, ___total, d2,\
       , PIXOO_BASE_NAME)
 
+#define PixooSetTimer(___handle, ___seconds, ___start) \
+      LP3(0xc6, LONG, PixooSetTimer , struct PixooHandle *, ___handle, a0, LONG, ___seconds, d0, LONG, ___start, d1,\
+      , PIXOO_BASE_NAME)
+
+#define PixooSetStopwatch(___handle, ___action) \
+      LP2(0xcc, LONG, PixooSetStopwatch , struct PixooHandle *, ___handle, a0, LONG, ___action, d0,\
+      , PIXOO_BASE_NAME)
+
+#define PixooSetScoreboard(___handle, ___blue, ___red) \
+      LP3(0xd2, LONG, PixooSetScoreboard , struct PixooHandle *, ___handle, a0, LONG, ___blue, d0, LONG, ___red, d1,\
+      , PIXOO_BASE_NAME)
+
+#define PixooSetNoiseMeter(___handle, ___on) \
+      LP2(0xd8, LONG, PixooSetNoiseMeter , struct PixooHandle *, ___handle, a0, LONG, ___on, d0,\
+      , PIXOO_BASE_NAME)
+
+#define PixooDrawScreenA(___handle, ___screen, ___tags) \
+      LP3(0xde, LONG, PixooDrawScreenA , struct PixooHandle *, ___handle, a0, struct Screen *, ___screen, a1, struct TagItem *, ___tags, a2,\
+      , PIXOO_BASE_NAME)
+
+#ifndef NO_INLINE_STDARG
+#define PixooDrawScreen(___handle, ___screen, ___tag1, ...) \
+    ({_sfdc_vararg _tags[] = { ___tag1, __VA_ARGS__ }; PixooDrawScreenA((___handle), (___screen), (struct TagItem *) _tags); })
+#endif /* !NO_INLINE_STDARG */
+
 #endif /* !_INLINE_PIXOO_H */

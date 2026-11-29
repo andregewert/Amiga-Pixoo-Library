@@ -65,6 +65,8 @@ typedef struct PxImageArgs {
     long srcw;                  /**< out: width of the picture file */
     long srch;                  /**< out: height of the picture file */
     long frames;                /**< out: frames in the file */
+    long aspx;                  /**< width of a source pixel relative to aspy; 0 = square */
+    long aspy;                  /**< height of a source pixel relative to aspx */
 } PxImageArgs;
 
 /** Most frames of an animation the device accepts (PicNum below 60). */
@@ -172,6 +174,24 @@ long pxd_get_time(struct PixooHandle *h, unsigned long *utc, char *local, long s
 long pxd_buzzer(struct PixooHandle *h, long on, long off, long total);
 
 /**
+ * @brief PixooSetTimer().
+ * @param h The handle.
+ * @param seconds Length of the countdown.
+ * @param start Non-zero to start, 0 to stop.
+ * @return An error code.
+ */
+long pxd_timer(struct PixooHandle *h, long seconds, long start);
+
+/**
+ * @brief PixooSetScoreboard().
+ * @param h The handle.
+ * @param blue Score of the blue side.
+ * @param red Score of the red side.
+ * @return An error code.
+ */
+long pxd_scoreboard(struct PixooHandle *h, long blue, long red);
+
+/**
  * @brief PixooPush().
  * @param h The handle.
  * @return An error code.
@@ -191,6 +211,11 @@ long pxd_send_text(struct PixooHandle *h, const PxText *t);
 
 /**
  * @brief Prepare a scaler that puts a picture into the box of @p a.
+ *
+ * With a pixel aspect in a->aspx and a->aspy (e.g. 1:2 for a hires
+ * screen of 640 x 256) the picture keeps the proportions it has on the
+ * monitor rather than those of its pixel counts.
+ *
  * @param h The handle.
  * @param a The box; srcw and srch are set to the picture size.
  * @param sw Width of the picture.

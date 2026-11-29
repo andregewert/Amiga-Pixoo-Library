@@ -8,6 +8,7 @@
 ==include <exec/types.h>
 ==include <utility/tagitem.h>
 ==include <graphics/text.h>
+==include <intuition/screens.h>
 ==include <libraries/pixoo.h>
 struct PixooHandle * PixooOpenA(CONST_STRPTR host, struct TagItem * tags) (a0,a1)
 ==varargs
@@ -47,4 +48,11 @@ LONG PixooSetTimeA(struct PixooHandle * handle, struct TagItem * tags) (a0,a1)
 LONG PixooSetTime(struct PixooHandle * handle, Tag tag1, ...) (a0,a1)
 LONG PixooGetTime(struct PixooHandle * handle, ULONG * utc, STRPTR local, LONG size) (a0,a1,a2,d0)
 LONG PixooPlayBuzzer(struct PixooHandle * handle, LONG on, LONG off, LONG total) (a0,d0,d1,d2)
+LONG PixooSetTimer(struct PixooHandle * handle, LONG seconds, LONG start) (a0,d0,d1)
+LONG PixooSetStopwatch(struct PixooHandle * handle, LONG action) (a0,d0)
+LONG PixooSetScoreboard(struct PixooHandle * handle, LONG blue, LONG red) (a0,d0,d1)
+LONG PixooSetNoiseMeter(struct PixooHandle * handle, LONG on) (a0,d0)
+LONG PixooDrawScreenA(struct PixooHandle * handle, struct Screen * screen, struct TagItem * tags) (a0,a1,a2)
+==varargs
+LONG PixooDrawScreen(struct PixooHandle * handle, struct Screen * screen, Tag tag1, ...) (a0,a1,a2)
 ==end

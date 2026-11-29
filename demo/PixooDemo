@@ -36,60 +36,112 @@ ENDIF
 Echo "pixoo.library demo for the Pixoo at {IP}"
 Echo ""
 
-Echo "1. Reading a setting of the device"
-$ctl {IP} PORT={PORT} GET=Brightness
-Wait 2
+Echo "1. Settings and time of the device"
+$ctl {IP} PORT={PORT} INFO
+Wait 3
 
-Echo "2. Test pattern (corners show rotation and mirroring)"
+Echo "2. Set the clock to the Amiga's clock, 24 hours, then 12 hours"
+$ctl {IP} PORT={PORT} SETTIME HOURS=24 CHANNEL=0
+Wait 4
+$ctl {IP} PORT={PORT} HOURS=12
+Wait 4
+$ctl {IP} PORT={PORT} HOURS=24
+
+Echo "3. The buzzer: one short beep, then three beeps"
+$ctl {IP} PORT={PORT} BUZZER=200
+Wait 2
+$ctl {IP} PORT={PORT} BUZZER=1500/250/250
+Wait 3
+
+Echo "4. Test pattern (corners show rotation and mirroring)"
 $ctl {IP} PORT={PORT} TEST
 Wait 4
 
-Echo "3. The built-in pixel font"
+Echo "5. The built-in pixel font"
 $ctl {IP} PORT={PORT} CHARSET
 Wait 4
 
-Echo "4. Text in the built-in font and in an Amiga font"
+Echo "6. Text in the built-in font and in an Amiga font"
 $ctl {IP} PORT={PORT} FILL=000040 TEXT="Hello*nAmiga!" X=4 Y=4 COLOR=FFFF00
 Wait 3
 $ctl {IP} PORT={PORT} FONT=topaz/8 FILL=200020 TEXT="Topaz*n  8" X=8 Y=20 COLOR=FF8000
 Wait 3
 
-Echo "5. A clock in topaz"
+Echo "7. A clock in topaz"
 $ctl {IP} PORT={PORT} FONT=topaz/8 FILL=000000 TIME COLOR=00FF00
 Wait 3
 
-Echo "6. A large IFF picture (320 x 256), shrunk by the library"
+Echo "8. A large IFF picture (320 x 256), shrunk by the library"
 $ctl {IP} PORT={PORT} IMAGE=Pictures/boing.iff
 Wait 4
 
-Echo "7. A brush with a transparent colour over the test pattern"
+Echo "9. A brush with a transparent colour over the test pattern"
 $ctl {IP} PORT={PORT} TEST IMAGE=Pictures/brush.iff
 Wait 4
 
-Echo "8. Picture and text together"
+Echo "10. Picture and text together"
 $ctl {IP} PORT={PORT} IMAGE=Pictures/floppy.iff TEXT="DF0:" X=22 Y=50 COLOR=000000
 Wait 4
 
-Echo "9. GIF animations, played by the device itself"
+Echo "11. GIF animations, played by the device itself"
 $ctl {IP} PORT={PORT} ANIM=Pictures/boing.gif
 Wait 8
 $ctl {IP} PORT={PORT} ANIM=Pictures/copper.gif
 Wait 8
 
-Echo "10. Scrolling text, rendered by the device"
+Echo "12. Scrolling text, rendered by the device"
 $ctl {IP} PORT={PORT} FILL=000030 SCROLL="pixoo.library - the Amiga meets the Pixoo" Y=12 COLOR=FFFF00 SPEED=60
 $ctl {IP} PORT={PORT} SCROLL="Greetings to all Amiga fans!" Y=40 TEXTID=1 DEVFONT=2 COLOR=00FFFF SPEED=40
 Wait 12
 $ctl {IP} PORT={PORT} CLEARTEXT
 
-Echo "11. Animation from the Amiga: as many pictures per second as possible"
+Echo "13. Animation from the Amiga: as many pictures per second as possible"
 $ctl {IP} PORT={PORT} DEMO=100
 
-Echo "12. Slideshow of the drawer Pictures (5 seconds each)"
+Echo "14. Slideshow of the drawer Pictures (5 seconds each)"
 $ctl {IP} PORT={PORT} SHOW=Pictures SECONDS=5
 
-Echo "13. Back to the clock face"
-Wait 5
+Echo "15. Countdown of 20 seconds, stopped early"
+$ctl {IP} PORT={PORT} TIMER=0:20
+Wait 8
+$ctl {IP} PORT={PORT} TIMER=STOP
+Wait 3
+
+Echo "16. Stopwatch: start, stop after 6 seconds (time stands still), reset"
+$ctl {IP} PORT={PORT} STOPWATCH=RESET
+$ctl {IP} PORT={PORT} STOPWATCH=START
+Wait 6
+$ctl {IP} PORT={PORT} STOPWATCH=STOP
+Wait 3
+$ctl {IP} PORT={PORT} STOPWATCH=RESET
+Wait 2
+
+Echo "17. Scoreboard: 3 to 1, then 3 to 2"
+$ctl {IP} PORT={PORT} SCORE=3:1
+Wait 3
+$ctl {IP} PORT={PORT} SCORE=3:2
+Wait 3
+
+Echo "18. Mirror the Workbench screen: move a window around,"
+Echo "    press Ctrl-C to go on"
+$ctl {IP} PORT={PORT} MIRROR=Workbench
+
+Echo "19. Mirror the top left corner (320 x 200), at most 2 pictures a second,"
+Echo "    on a blue background; press Ctrl-C to go on"
+$ctl {IP} PORT={PORT} MIRROR=Workbench REGION=0,0,320,200 DELAY=500 FILL=000040
+
+Echo "20. Mirror the frontmost public screen: bring other screens to the"
+Echo "    front (left Amiga + M), press Ctrl-C to go on"
+$ctl {IP} PORT={PORT} MIRROR=FRONT
+
+Echo "21. Noise meter for 8 seconds: make some noise!"
+; last: the Pixoo 64 firmware tested crashes on a picture sent after the
+; noise meter was on, even after NOISE=OFF
+$ctl {IP} PORT={PORT} NOISE=ON
+Wait 8
+$ctl {IP} PORT={PORT} NOISE=OFF
+
+Echo "22. Back to the clock face"
 $ctl {IP} PORT={PORT} CHANNEL=0
 UnSet ctl
 Echo "Done."

@@ -150,6 +150,48 @@ void px_key_row(unsigned char *argb, long width, long key)
         argb[0] = key >= 0 && argb[1] == r && argb[2] == g && argb[3] == b ? 0 : 255;
 }
 
+void px_pens_row(const unsigned char *pens, long width, const unsigned long *palette, int mode,
+                 unsigned char *argb)
+{
+    unsigned long c = palette[0];
+    unsigned int v, d;
+    long x;
+
+    for (x = 0; x < width; x++, argb += 4) {
+        v = pens[x];
+        switch (mode) {
+        case PX_PENS_EHB:
+            c = v < 32 ? palette[v] : (palette[v - 32] >> 1) & 0x7F7F7FUL;
+            break;
+        case PX_PENS_HAM6:              /* 2 control bits, 4 data bits */
+            d = (v & 15) * 17;
+            switch (v >> 4 & 3) {
+            case 0: c = palette[v & 15]; break;
+            case 1: c = (c & 0xFFFF00UL) | d; break;                        /* blue */
+            case 2: c = (c & 0x00FFFFUL) | (unsigned long)d << 16; break;   /* red */
+            default: c = (c & 0xFF00FFUL) | (unsigned long)d << 8; break;   /* green */
+            }
+            break;
+        case PX_PENS_HAM8:              /* 2 control bits, 6 data bits: upper 6 bits of a gun */
+            d = (v & 63) << 2;
+            switch (v >> 6) {
+            case 0: c = palette[v & 63]; break;
+            case 1: c = (c & 0xFFFF03UL) | d; break;
+            case 2: c = (c & 0x03FFFFUL) | (unsigned long)d << 16; break;
+            default: c = (c & 0xFF03FFUL) | (unsigned long)d << 8; break;
+            }
+            break;
+        default:
+            c = palette[v];
+            break;
+        }
+        argb[0] = 255;
+        argb[1] = (unsigned char)(c >> 16);
+        argb[2] = (unsigned char)(c >> 8);
+        argb[3] = (unsigned char)c;
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /* GIF                                                                 */
 

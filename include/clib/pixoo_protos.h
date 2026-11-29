@@ -21,6 +21,7 @@
 #include <exec/types.h>
 #include <utility/tagitem.h>
 #include <graphics/text.h>
+#include <intuition/screens.h>
 #include <libraries/pixoo.h>
 
 /** @name Connection */
@@ -520,6 +521,119 @@ LONG PixooGetTime(struct PixooHandle *handle, ULONG *utc, STRPTR local, LONG siz
  * @return An error code; #PIXOOERR_ARGS for values out of range.
  */
 LONG PixooPlayBuzzer(struct PixooHandle *handle, LONG on, LONG off, LONG total);
+
+/** @} */
+
+/** @name Tools
+ *
+ * The tools of the Divoom app: countdown, stopwatch, scoreboard and noise
+ * meter. The device draws and runs them by itself. Not in pixoo.library
+ * 1.0.
+ */
+/** @{ */
+
+/**
+ * @brief Start or stop the countdown (Tools/SetTimer).
+ *
+ * The firmware tested ignores a stop with a length of 0:00, so a stop
+ * with 0 seconds is sent with a length of one second.
+ *
+ * @param handle The handle.
+ * @param seconds Length of the countdown, 0 to #PIXOO_TIMER_MAX
+ *                (sent as minutes and seconds).
+ * @param start TRUE to start it, FALSE to stop it.
+ * @return An error code; #PIXOOERR_ARGS for a length out of range.
+ */
+LONG PixooSetTimer(struct PixooHandle *handle, LONG seconds, LONG start);
+
+/**
+ * @brief Control the stopwatch (Tools/SetStopWatch).
+ * @param handle The handle.
+ * @param action #PIXOOWATCH_START, #PIXOOWATCH_STOP or #PIXOOWATCH_RESET.
+ * @return An error code; #PIXOOERR_ARGS for another action.
+ */
+LONG PixooSetStopwatch(struct PixooHandle *handle, LONG action);
+
+/**
+ * @brief Show the scoreboard with two scores (Tools/SetScoreBoard).
+ * @param handle The handle.
+ * @param blue Score of the blue side, 0 to #PIXOO_SCORE_MAX.
+ * @param red Score of the red side, 0 to #PIXOO_SCORE_MAX.
+ * @return An error code; #PIXOOERR_ARGS for a score out of range.
+ */
+LONG PixooSetScoreboard(struct PixooHandle *handle, LONG blue, LONG red);
+
+/**
+ * @brief Start or stop the noise meter, which shows the loudness the
+ *        device's microphone hears (Tools/SetNoiseStatus).
+ *
+ * @warning The Pixoo 64 firmware tested crashes and restarts when a
+ *          picture is sent (PixooPush(), PixooSendAnim() ...) while the
+ *          noise meter is on, and also after it was switched off again.
+ *
+ * @param handle The handle.
+ * @param on TRUE to start it, FALSE to stop it.
+ * @return An error code.
+ */
+LONG PixooSetNoiseMeter(struct PixooHandle *handle, LONG on);
+
+/** @} */
+
+/** @name Screens */
+/** @{ */
+
+/**
+ * @brief Draw a screen, or part of it, into the framebuffer.
+ *
+ * Reads the screen's bitmap row by row and shrinks it into the box like
+ * PixooLoadImageA(), keeping the proportions it has on the monitor
+ * (#PIXOOA_ScreenAspect). Nothing is sent: call PixooPush() afterwards.
+ * Called again and again, this mirrors a screen on the display.
+ *
+ * Planar screens (OCS, ECS, AGA) are read with ReadPixelArray8() and
+ * their colour map, including Extra Halfbrite and HAM (HAM rows start
+ * with colour 0 at #PIXOOA_ScreenLeft, so a part that does not begin at
+ * the left edge may show wrong colours). Screens of graphics cards are
+ * read with cybergraphics.library (also provided by Picasso96) in any
+ * depth; without it, bitmaps deeper than 8 planes give #PIXOOERR_FORMAT.
+ * The screen's bitmap includes the windows on it, as they are drawn
+ * there; the mouse pointer is a sprite and missing. If the part has at
+ * least four times as many rows as the picture on the display, only every
+ * second row is read, which halves the time; a thin horizontal line may
+ * then come and go as it moves.
+ *
+ * <b>Context:</b> must be called by a process. The caller keeps the
+ * screen open during the call, e.g. with LockPubScreen(). Not in
+ * pixoo.library 1.0.
+ *
+ * @code
+ * struct Screen *scr;
+ *
+ * if ((scr = LockPubScreen(NULL))) {          // the default public screen
+ *     PixooFill(px, 0);
+ *     err = PixooDrawScreen(px, scr, TAG_DONE);
+ *     UnlockPubScreen(NULL, scr);
+ *     if (!err) err = PixooPush(px);
+ * }
+ * @endcode
+ *
+ * @param handle The handle.
+ * @param screen The screen.
+ * @param tags #PIXOOA_ScreenLeft, #PIXOOA_ScreenTop, #PIXOOA_ScreenWidth,
+ *             #PIXOOA_ScreenHeight, #PIXOOA_ScreenAspect and the box tags
+ *             of PixooLoadImageA(); may be NULL.
+ * @return An error code; #PIXOOERR_ARGS for a part outside the screen.
+ */
+LONG PixooDrawScreenA(struct PixooHandle *handle, struct Screen *screen, struct TagItem *tags);
+
+/**
+ * @brief Varargs form of PixooDrawScreenA().
+ * @param handle The handle.
+ * @param screen The screen.
+ * @param tag1 First tag, the list ends with TAG_DONE.
+ * @return An error code.
+ */
+LONG PixooDrawScreen(struct PixooHandle *handle, struct Screen *screen, Tag tag1, ...);
 
 /** @} */
 

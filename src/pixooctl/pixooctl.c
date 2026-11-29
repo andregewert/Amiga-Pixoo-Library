@@ -23,6 +23,12 @@
  * PixooCtl 192.168.1.50 SETTIME ZONE=+5:30
  * PixooCtl 192.168.1.50 BUZZER=200
  * PixooCtl 192.168.1.50 BUZZER=3000/500/500
+ * PixooCtl 192.168.1.50 TIMER=5:00
+ * PixooCtl 192.168.1.50 STOPWATCH=START
+ * PixooCtl 192.168.1.50 SCORE=3:1
+ * PixooCtl 192.168.1.50 NOISE=ON
+ * PixooCtl 192.168.1.50 MIRROR=Workbench
+ * PixooCtl 192.168.1.50 MIRROR=FRONT REGION=0,0,320,256 DELAY=500
  * PixooCtl 192.168.1.50 DEMO=100
  * PixooCtl 192.168.1.50 GET=Brightness
  * PixooCtl 192.168.1.50 CMD={"Command":"Channel/GetAllConf"}
@@ -31,7 +37,8 @@
  * Several options may be given at once; they run in the order of the
  * template. The drawing options FILL, TEST, CHARSET, IMAGE, TEXT and TIME
  * draw on top of each other into the framebuffer, which is sent once
- * after them, or serves as the background of ANIM and SHOW. Opens pixoo.library
+ * after them, or serves as the background of ANIM and SHOW. MIRROR uses
+ * the colour of FILL as its background. Opens pixoo.library
  * from LIBS: or PROGDIR:.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -48,6 +55,9 @@
 #include <proto/graphics.h>
 #include <diskfont/diskfont.h>
 #include <proto/diskfont.h>
+#include <intuition/intuitionbase.h>
+#include <intuition/screens.h>
+#include <proto/intuition.h>
 #include <proto/pixoo.h>
 
 /** Version string for the Version command. */
@@ -59,13 +69,15 @@ unsigned long __stack = 16384;
 struct Library *PixooBase = NULL;       /**< pixoo.library */
 struct GfxBase *GfxBase = NULL;         /**< graphics.library (CloseFont) */
 struct Library *DiskfontBase = NULL;    /**< diskfont.library, only for FONT */
+struct IntuitionBase *IntuitionBase = NULL; /**< intuition.library, only for MIRROR */
 
 /** ReadArgs template. */
 #define TEMPLATE "HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N," \
                  "CHANNEL/K/N,CLOCK/K/N,FONT/K,FILL/K,TEST/S,CHARSET/S,TEXT/K,X/K/N,Y/K/N,COLOR/K," \
                  "TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,SPEED/K/N,DIR/K,ALIGN/K," \
                  "DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,ENLARGE/S,DELAY/K/N,FRAMES/K/N," \
-                 "SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K"
+                 "SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K," \
+                 "TIMER/K,STOPWATCH/K,SCORE/K,NOISE/K,MIRROR/K,REGION/K"
 
 /** Positions of the arguments in the ReadArgs array. */
 enum {
@@ -74,7 +86,8 @@ enum {
     ARG_TIME, ARG_CLEARTEXT, ARG_SCROLL, ARG_TEXTID, ARG_DEVFONT, ARG_WIDTH, ARG_SPEED, ARG_DIR,
     ARG_ALIGN, ARG_DEMO, ARG_CMD, ARG_GET, ARG_INFO, ARG_IMAGE, ARG_ANIM, ARG_ENLARGE, ARG_DELAY,
     ARG_FRAMES, ARG_SHOW, ARG_PATTERN, ARG_SECONDS, ARG_REPEAT, ARG_RANDOM, ARG_SETTIME, ARG_ZONE,
-    ARG_HOURS, ARG_BUZZER,
+    ARG_HOURS, ARG_BUZZER, ARG_TIMER, ARG_STOPWATCH, ARG_SCORE, ARG_NOISE,
+    ARG_MIRROR, ARG_REGION,
     ARG_COUNT       /**< number of arguments */
 };
 
@@ -158,6 +171,8 @@ static int parse_zone(const char *s, LONG *zone)
 /** @{ */
 #define LVO_GETTIME     186     /**< PixooGetTime(), with PixooSetTimeA() */
 #define LVO_PLAYBUZZER  192     /**< PixooPlayBuzzer() */
+#define LVO_TOOLS       216     /**< PixooSetNoiseMeter(), last of the tools */
+#define LVO_DRAWSCREEN  222     /**< PixooDrawScreenA() */
 /** @} */
 
 /**
@@ -170,6 +185,43 @@ static int parse_zone(const char *s, LONG *zone)
 static int has_function(UWORD lvo)
 {
     return PixooBase->lib_NegSize >= lvo;
+}
+
+/**
+ * @brief Read a decimal number of up to 6 digits.
+ * @param[in,out] s The text; moved behind the number.
+ * @param[out] v Receives the number.
+ * @return Non-zero if there was at least one digit.
+ */
+static int read_number(const char **s, LONG *v)
+{
+    int digits;
+
+    *v = 0;
+    for (digits = 0; **s >= '0' && **s <= '9' && digits < 6; digits++)
+        *v = *v * 10 + (*(*s)++ - '0');
+    return digits > 0;
+}
+
+/**
+ * @brief Parse two numbers separated by a colon: "m:ss" for TIMER,
+ *        "blue:red" for SCORE. With @p single, one number alone is
+ *        accepted too (seconds of TIMER).
+ * @param s The text.
+ * @param single Non-zero to accept a single number (returned in b, a = 0).
+ * @param[out] a Receives the first number.
+ * @param[out] b Receives the second number.
+ * @return Non-zero if the text was valid.
+ */
+static int parse_pair(const char *s, int single, LONG *a, LONG *b)
+{
+    if (!read_number(&s, a)) return 0;
+    if (!*s && single) {
+        *b = *a;
+        *a = 0;
+        return 1;
+    }
+    return *s++ == ':' && read_number(&s, b) && !*s;
 }
 
 /**
@@ -461,6 +513,137 @@ static LONG wait_until(const struct DateStamp *t0, LONG ticks)
         Delay(left < 10 ? left : 10);       /* look at Ctrl-C 5 times a second */
     }
     return PIXOOERR_OK;
+}
+
+/**
+ * @brief Parse REGION: "left,top,width,height" in screen pixels.
+ * @param s The text.
+ * @param[out] r Receives the four numbers.
+ * @return Non-zero if the text was valid (the library checks the range).
+ */
+static int parse_region(const char *s, LONG r[4])
+{
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (!read_number(&s, &r[i])) return 0;
+        if (i < 3 && *s++ != ',') return 0;
+    }
+    return !*s && r[2] > 0 && r[3] > 0;
+}
+
+/**
+ * @brief Lock the public screen to mirror.
+ *
+ * "FRONT" is the frontmost screen if it is a public one, otherwise the
+ * default public screen; any other name is that public screen.
+ *
+ * @param name The name from MIRROR.
+ * @return The locked screen (UnlockPubScreen(NULL, ...)), or NULL.
+ */
+static struct Screen *lock_mirror_screen(const char *name)
+{
+    struct List *list;
+    struct PubScreenNode *psn;
+    struct Screen *front;
+    char found[MAXPUBSCREENNAME + 1];
+    ULONG lock;
+
+    if (!same_name(name, "FRONT")) return LockPubScreen((CONST_STRPTR)name);
+    found[0] = 0;
+    lock = LockIBase(0);
+    front = IntuitionBase->FirstScreen;
+    UnlockIBase(lock);
+    list = LockPubScreenList();
+    for (psn = (struct PubScreenNode *)list->lh_Head; psn->psn_Node.ln_Succ;
+         psn = (struct PubScreenNode *)psn->psn_Node.ln_Succ) {
+        if (psn->psn_Screen == front && psn->psn_Node.ln_Name) {
+            int i;
+
+            for (i = 0; i < MAXPUBSCREENNAME && psn->psn_Node.ln_Name[i]; i++)
+                found[i] = psn->psn_Node.ln_Name[i];
+            found[i] = 0;
+            break;
+        }
+    }
+    UnlockPubScreenList();
+    return LockPubScreen(found[0] ? (CONST_STRPTR)found : NULL);
+}
+
+/** Parameters of mirror(). */
+struct MirrorArgs {
+    const char *screen;         /**< public screen name or "FRONT" */
+    LONG region[4];             /**< part of the screen: left, top, width, height */
+    int part;                   /**< non-zero if region is given */
+    LONG delay;                 /**< least milliseconds per frame, 0 = as fast as possible */
+    ULONG background;           /**< colour around the picture */
+    int enlarge;                /**< scale small screens or parts up */
+};
+
+/**
+ * @brief Mirror a screen on the display until Ctrl-C.
+ *
+ * Draws the screen into the framebuffer again and again and sends it
+ * only when it has changed, so a still screen costs no network traffic.
+ * Prints how many pictures were read and sent.
+ *
+ * @param px The handle.
+ * @param m The parameters.
+ * @return An error code (#PIXOOERR_OK after Ctrl-C).
+ */
+static LONG mirror(struct PixooHandle *px, const struct MirrorArgs *m)
+{
+    struct DateStamp t0, tf;
+    struct Screen *scr;
+    UBYTE *fb, *last;
+    LONG size, bytes, i, n = 0, sent = 0, ticks, err = PIXOOERR_OK;
+    int have = 0;
+
+    if (!(IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39)))
+        return PIXOOERR_ARGS;
+    fb = PixooGetBuffer(px, &size);
+    bytes = size * size * 3;
+    if (!(last = AllocVec((ULONG)bytes, MEMF_ANY))) {
+        CloseLibrary((struct Library *)IntuitionBase);
+        return PIXOOERR_NOMEM;
+    }
+    DateStamp(&t0);
+    for (;;) {
+        if (CheckSignal(SIGBREAKF_CTRL_C)) break;
+        DateStamp(&tf);
+        if (!(scr = lock_mirror_screen(m->screen))) {
+            Printf("PixooCtl: no public screen %s\n", (LONG)m->screen);
+            err = PIXOOERR_ARGS;
+            break;
+        }
+        PixooFill(px, m->background);
+        err = PixooDrawScreen(px, scr,
+                              m->part ? PIXOOA_ScreenLeft : TAG_IGNORE, m->region[0],
+                              m->part ? PIXOOA_ScreenTop : TAG_IGNORE, m->region[1],
+                              m->part ? PIXOOA_ScreenWidth : TAG_IGNORE, m->region[2],
+                              m->part ? PIXOOA_ScreenHeight : TAG_IGNORE, m->region[3],
+                              PIXOOA_ImageEnlarge, m->enlarge,
+                              TAG_DONE);
+        UnlockPubScreen(NULL, scr);
+        if (err) break;
+        n++;
+        for (i = 0; have && i < bytes && fb[i] == last[i]; i++) ;
+        if (!have || i < bytes) {
+            if ((err = PixooPush(px))) break;
+            CopyMem(fb, last, (ULONG)bytes);
+            have = 1;
+            sent++;
+        }
+        if (m->delay > 0 && wait_until(&tf, m->delay * TICKS_PER_SECOND / 1000)) break;
+    }
+    ticks = ticks_since(&t0);
+    if (ticks < 1) ticks = 1;
+    Printf("Mirror: %ld pictures read, %ld sent in %ld s (%ld.%ld per second)\n", n, sent,
+           ticks / TICKS_PER_SECOND, n * TICKS_PER_SECOND / ticks, (n * TICKS_PER_SECOND * 10 / ticks) % 10);
+    FreeVec(last);
+    CloseLibrary((struct Library *)IntuitionBase);
+    IntuitionBase = NULL;
+    return err;
 }
 
 /** A file of the slideshow; the list is sorted by name. */
@@ -909,7 +1092,7 @@ int main(void)
         drawn = 1;
     }
     /* ANIM and SHOW send their own pictures, over the framebuffer as background */
-    if (drawn && !args[ARG_ANIM] && !args[ARG_SHOW]) STEP("Picture", PixooPush(px));
+    if (drawn && !args[ARG_ANIM] && !args[ARG_SHOW] && !args[ARG_MIRROR]) STEP("Picture", PixooPush(px));
     if (args[ARG_ANIM]) {
         err = PixooLoadAnim(px, (CONST_STRPTR)args[ARG_ANIM],
                             PIXOOA_ImageEnlarge, args[ARG_ENLARGE] ? TRUE : FALSE,
@@ -947,6 +1130,28 @@ int main(void)
         sa.count = n;
         STEP("Slideshow", slideshow(px, &slides, &sa));
     }
+    if (args[ARG_MIRROR]) {
+        struct MirrorArgs ma;
+
+        if (!has_function(LVO_DRAWSCREEN)) {
+            Printf("PixooCtl: MIRROR needs a newer pixoo.library\n");
+            rc = RETURN_FAIL;
+            goto done;
+        }
+        ma.screen = (const char *)args[ARG_MIRROR];
+        ma.part = args[ARG_REGION] != 0;
+        if (ma.part && !parse_region((const char *)args[ARG_REGION], ma.region)) {
+            Printf("PixooCtl: REGION needs left,top,width,height, e.g. REGION=0,0,320,256\n");
+            rc = RETURN_FAIL;
+            goto done;
+        }
+        ma.delay = args[ARG_DELAY] ? *(LONG *)args[ARG_DELAY] : 0;
+        ma.background = 0;
+        if (args[ARG_FILL]) parse_rgb((const char *)args[ARG_FILL], &ma.background);
+        ma.enlarge = args[ARG_ENLARGE] != 0;
+        Printf("Mirroring %s, stop with Ctrl-C\n", (LONG)ma.screen);
+        STEP("Mirror", mirror(px, &ma));
+    }
     if (args[ARG_CLEARTEXT]) STEP("Clear text", PixooClearText(px));
     if (args[ARG_SCROLL]) {
         /* No picture is pushed here: every Draw/SendHttpGif removes all
@@ -983,6 +1188,54 @@ int main(void)
             goto done;
         }
         STEP("Buzzer", PixooPlayBuzzer(px, t[1], t[2], t[0]));
+    }
+    if (args[ARG_TIMER] || args[ARG_STOPWATCH] || args[ARG_SCORE] || args[ARG_NOISE]) {
+        static const char *const watchnames[] = { "STOP", "START", "RESET", NULL };
+        static const LONG watchvalues[] = { PIXOOWATCH_STOP, PIXOOWATCH_START, PIXOOWATCH_RESET };
+        static const char *const onnames[] = { "OFF", "ON", "STOP", "START", NULL };
+        static const LONG onvalues[] = { FALSE, TRUE, FALSE, TRUE };
+        LONG a, b;
+
+        if (!has_function(LVO_TOOLS)) {
+            Printf("PixooCtl: TIMER, STOPWATCH, SCORE and NOISE need a newer pixoo.library\n");
+            rc = RETURN_FAIL;
+            goto done;
+        }
+        if (args[ARG_TIMER]) {
+            if (same_name((const char *)args[ARG_TIMER], "STOP"))
+                STEP("Countdown", PixooSetTimer(px, 0, FALSE));
+            else if (parse_pair((const char *)args[ARG_TIMER], TRUE, &a, &b) && (a == 0 || b < 60))
+                STEP("Countdown", PixooSetTimer(px, a * 60 + b, TRUE));
+            else {
+                Printf("PixooCtl: TIMER needs minutes:seconds, seconds or STOP, e.g. TIMER=5:00\n");
+                rc = RETURN_FAIL;
+                goto done;
+            }
+        }
+        if (args[ARG_STOPWATCH]) {
+            if (!parse_choice((const char *)args[ARG_STOPWATCH], watchnames, watchvalues, 0, 2, &a)) {
+                Printf("PixooCtl: STOPWATCH must be START, STOP or RESET\n");
+                rc = RETURN_FAIL;
+                goto done;
+            }
+            STEP("Stopwatch", PixooSetStopwatch(px, a));
+        }
+        if (args[ARG_SCORE]) {
+            if (!parse_pair((const char *)args[ARG_SCORE], FALSE, &a, &b)) {
+                Printf("PixooCtl: SCORE needs blue:red, e.g. SCORE=3:1\n");
+                rc = RETURN_FAIL;
+                goto done;
+            }
+            STEP("Scoreboard", PixooSetScoreboard(px, a, b));
+        }
+        if (args[ARG_NOISE]) {
+            if (!parse_choice((const char *)args[ARG_NOISE], onnames, onvalues, 0, 1, &a)) {
+                Printf("PixooCtl: NOISE must be ON or OFF\n");
+                rc = RETURN_FAIL;
+                goto done;
+            }
+            STEP("Noise meter", PixooSetNoiseMeter(px, a));
+        }
     }
     if (args[ARG_DEMO]) STEP("Demo", demo(px, *(LONG *)args[ARG_DEMO]));
     if (args[ARG_CMD]) {

@@ -36,6 +36,13 @@
 #include <proto/datatypes.h>
 #include <libraries/locale.h>
 #include <proto/locale.h>
+#include <intuition/screens.h>
+#include <graphics/gfx.h>
+#include <graphics/displayinfo.h>
+#include <graphics/modeid.h>
+#include <proto/graphics.h>
+#include <cybergraphics/cybergraphics.h>
+#include <proto/cybergraphics.h>
 
 #include <libraries/pixoo.h>
 #include "pixoo_private.h"
@@ -52,6 +59,7 @@ __asm__(
 struct ExecBase *SysBase = NULL;        /**< exec.library */
 struct Library  *UtilityBase = NULL;    /**< utility.library (tag lists) */
 struct DosLibrary *DOSBase = NULL;      /**< dos.library (picture files) */
+struct GfxBase *GfxBase = NULL;         /**< graphics.library (PixooDrawScreenA()) */
 
 static BPTR SegList;                    /**< our segment list, returned by LibExpunge() */
 
@@ -109,6 +117,12 @@ static LONG LibPixooGetTime(struct PixooHandle *h __asm("a0"), ULONG *utc __asm(
                             STRPTR local __asm("a2"), LONG size __asm("d0"));
 static LONG LibPixooPlayBuzzer(struct PixooHandle *h __asm("a0"), LONG on __asm("d0"), LONG off __asm("d1"),
                                LONG total __asm("d2"));
+static LONG LibPixooSetTimer(struct PixooHandle *h __asm("a0"), LONG seconds __asm("d0"), LONG start __asm("d1"));
+static LONG LibPixooSetStopwatch(struct PixooHandle *h __asm("a0"), LONG action __asm("d0"));
+static LONG LibPixooSetScoreboard(struct PixooHandle *h __asm("a0"), LONG blue __asm("d0"), LONG red __asm("d1"));
+static LONG LibPixooSetNoiseMeter(struct PixooHandle *h __asm("a0"), LONG on __asm("d0"));
+static LONG LibPixooDrawScreenA(struct PixooHandle *h __asm("a0"), struct Screen *screen __asm("a1"),
+                                struct TagItem *tags __asm("a2"));
 
 /** Function table: the four standard vectors, then the SFD order. */
 static const APTR FuncTable[] = {
@@ -144,6 +158,11 @@ static const APTR FuncTable[] = {
     (APTR)LibPixooSetTimeA,
     (APTR)LibPixooGetTime,
     (APTR)LibPixooPlayBuzzer,
+    (APTR)LibPixooSetTimer,
+    (APTR)LibPixooSetStopwatch,
+    (APTR)LibPixooSetScoreboard,
+    (APTR)LibPixooSetNoiseMeter,
+    (APTR)LibPixooDrawScreenA,
     (APTR)-1
 };
 
@@ -175,8 +194,10 @@ const struct Resident ROMTag = {
 /** @brief Close the system libraries opened by LibInit(). */
 static void close_libs(void)
 {
+    if (GfxBase) CloseLibrary((struct Library *)GfxBase);
     if (DOSBase) CloseLibrary((struct Library *)DOSBase);
     if (UtilityBase) CloseLibrary(UtilityBase);
+    GfxBase = NULL;
     DOSBase = NULL;
     UtilityBase = NULL;
 }
@@ -202,7 +223,8 @@ static struct Library *LibInit(struct Library *base __asm("d0"), BPTR seglist __
 
     if (sysbase->LibNode.lib_Version >= 39 &&
         (UtilityBase = OpenLibrary((STRPTR)"utility.library", 39)) &&
-        (DOSBase = (struct DosLibrary *)OpenLibrary((STRPTR)"dos.library", 39)))
+        (DOSBase = (struct DosLibrary *)OpenLibrary((STRPTR)"dos.library", 39)) &&
+        (GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39)))
         return base;
 
     close_libs();
@@ -550,6 +572,7 @@ static void image_args(struct PixooHandle *h, struct TagItem *tags, PxImageArgs 
     a->speed = (LONG)GetTagData(PIXOOA_AnimSpeed, 0, tags);
     a->maxframes = (LONG)GetTagData(PIXOOA_AnimMaxFrames, PX_MAXFRAMES, tags);
     a->srcw = a->srch = a->frames = 0;
+    a->aspx = a->aspy = 0;
 }
 
 /**
@@ -828,4 +851,156 @@ static LONG LibPixooPlayBuzzer(struct PixooHandle *handle __asm("a0"), LONG on _
                                LONG total __asm("d2"))
 {
     return pxd_buzzer(handle, on, off, total);
+}
+
+/** @copydoc PixooSetTimer() */
+static LONG LibPixooSetTimer(struct PixooHandle *handle __asm("a0"), LONG seconds __asm("d0"), LONG start __asm("d1"))
+{
+    return pxd_timer(handle, seconds, start);
+}
+
+/** @copydoc PixooSetStopwatch() */
+static LONG LibPixooSetStopwatch(struct PixooHandle *handle __asm("a0"), LONG action __asm("d0"))
+{
+    if (action < PIXOOWATCH_STOP || action > PIXOOWATCH_RESET) return PIXOOERR_ARGS;
+    return pxd_simple(handle, "Tools/SetStopWatch", "Status", action);
+}
+
+/** @copydoc PixooSetScoreboard() */
+static LONG LibPixooSetScoreboard(struct PixooHandle *handle __asm("a0"), LONG blue __asm("d0"), LONG red __asm("d1"))
+{
+    return pxd_scoreboard(handle, blue, red);
+}
+
+/** @copydoc PixooSetNoiseMeter() */
+static LONG LibPixooSetNoiseMeter(struct PixooHandle *handle __asm("a0"), LONG on __asm("d0"))
+{
+    return pxd_simple(handle, "Tools/SetNoiseStatus", "NoiseStatus", on != 0);
+}
+
+/** Working memory of PixooDrawScreenA(), allocated in one piece. */
+typedef struct ScreenWork {
+    PxScaler scaler;            /**< the scaler */
+    struct RastPort temprp;     /**< one-row RastPort for ReadPixelArray8() */
+    ULONG cregs[256 * 3];       /**< GetRGB32() result */
+    unsigned long palette[256]; /**< the colours as 0xRRGGBB */
+    UBYTE *pens;                /**< a row of pens (planar screens) */
+    UBYTE *row;                 /**< a row of ARGB pixels */
+} ScreenWork;
+
+/**
+ * @brief How the pens of a planar screen become colours.
+ * @param screen The screen.
+ * @param depth Depth of its bitmap.
+ * @param[out] colours Receives how many palette entries to read.
+ * @return #PX_PENS_PLAIN, #PX_PENS_EHB, #PX_PENS_HAM6 or #PX_PENS_HAM8.
+ */
+static int pen_mode(struct Screen *screen, ULONG depth, ULONG *colours)
+{
+    ULONG mode = GetVPModeID(&screen->ViewPort);
+
+    if (mode != (ULONG)INVALID_ID && (mode & HAM_KEY)) {
+        *colours = depth >= 8 ? 64 : 16;
+        return depth >= 8 ? PX_PENS_HAM8 : PX_PENS_HAM6;
+    }
+    if (mode != (ULONG)INVALID_ID && (mode & EXTRAHALFBRITE_KEY) && depth == 6) {
+        *colours = 32;
+        return PX_PENS_EHB;
+    }
+    *colours = 1UL << depth;
+    return PX_PENS_PLAIN;
+}
+
+/** @copydoc PixooDrawScreenA() */
+static LONG LibPixooDrawScreenA(struct PixooHandle *handle __asm("a0"), struct Screen *screen __asm("a1"),
+                                struct TagItem *tags __asm("a2"))
+{
+    struct Library *CyberGfxBase;       /* local: used by the inline calls */
+    struct BitMap *bm, *tbm = NULL;
+    struct DisplayInfo di;
+    PxImageArgs a;
+    ScreenWork *w;
+    LONG left, top, width, height, y, step = 1, err = PIXOOERR_OK;
+    ULONG depth, colours = 0, bmw, bmh, mode, aligned;
+    int cgx, pens = PX_PENS_PLAIN;
+
+    if (!handle || !screen) return PIXOOERR_ARGS;
+    bm = screen->RastPort.BitMap;
+    bmw = GetBitMapAttr(bm, BMA_WIDTH);
+    bmh = GetBitMapAttr(bm, BMA_HEIGHT);
+    depth = GetBitMapAttr(bm, BMA_DEPTH);
+    left = (LONG)GetTagData(PIXOOA_ScreenLeft, 0, tags);
+    top = (LONG)GetTagData(PIXOOA_ScreenTop, 0, tags);
+    width = (LONG)GetTagData(PIXOOA_ScreenWidth, screen->Width - left, tags);
+    height = (LONG)GetTagData(PIXOOA_ScreenHeight, screen->Height - top, tags);
+    if (left < 0 || top < 0 || width < 1 || height < 1 || left + width > screen->Width
+        || top + height > screen->Height || (ULONG)(left + width) > bmw || (ULONG)(top + height) > bmh)
+        return PIXOOERR_ARGS;
+
+    image_args(handle, tags, &a);
+    mode = GetVPModeID(&screen->ViewPort);
+    if (GetTagData(PIXOOA_ScreenAspect, TRUE, tags) && mode != (ULONG)INVALID_ID
+        && GetDisplayInfoData(NULL, (UBYTE *)&di, sizeof(di), DTAG_DISP, mode)) {
+        a.aspx = di.Resolution.x;
+        a.aspy = di.Resolution.y;
+    }
+
+    CyberGfxBase = OpenLibrary((STRPTR)"cybergraphics.library", 40);
+    cgx = CyberGfxBase && GetCyberMapAttr(bm, CYBRMATTR_ISCYBERGFX);
+    if (!cgx && depth > 8) {
+        err = PIXOOERR_FORMAT;          /* deep bitmap without cybergraphics */
+        goto done;
+    }
+    aligned = ((ULONG)width + 15) & ~15UL;
+    if (!(w = AllocVec(sizeof(ScreenWork) + aligned + (ULONG)width * 4, MEMF_ANY | MEMF_CLEAR))) {
+        err = PIXOOERR_NOMEM;
+        goto done;
+    }
+    w->pens = (UBYTE *)(w + 1);
+    w->row = w->pens + aligned;
+    if ((err = pxd_place(handle, &a, width, height, &w->scaler, handle->fb))) goto freework;
+    if (height >= 4 * w->scaler.dh) {
+        /* at least 4 rows per display row: every second one is enough and
+           halves the time (most of it goes into converting pixels) */
+        PxScaler *s = &w->scaler;
+
+        step = 2;
+        px_scaler_init(s, handle->fb, handle->size, s->sw, (height + 1) / 2, s->dx, s->dy, s->dw, s->dh);
+    }
+
+    if (cgx) {
+        /* graphics card: ARGB straight from the bitmap, alpha set here */
+        for (y = 0; y < height; y += step) {
+            ReadPixelArray(w->row, 0, 0, (UWORD)(width * 4), &screen->RastPort, (UWORD)left,
+                           (UWORD)(top + y), (UWORD)width, 1, RECTFMT_ARGB);
+            px_key_row(w->row, width, -1);
+            px_scaler_row(&w->scaler, w->row);
+        }
+    } else {
+        ULONG i;
+
+        pens = pen_mode(screen, depth, &colours);
+        GetRGB32(screen->ViewPort.ColorMap, 0, colours, w->cregs);
+        for (i = 0; i < colours; i++)
+            w->palette[i] = (w->cregs[i * 3] >> 24) << 16 | (w->cregs[i * 3 + 1] >> 24) << 8
+                            | (w->cregs[i * 3 + 2] >> 24);
+        if (!(tbm = AllocBitMap(aligned, 1, depth, 0, NULL))) {
+            err = PIXOOERR_NOMEM;
+            goto freework;
+        }
+        InitRastPort(&w->temprp);
+        w->temprp.BitMap = tbm;
+        for (y = 0; y < height; y += step) {
+            ReadPixelArray8(&screen->RastPort, (UWORD)left, (UWORD)(top + y), (UWORD)(left + width - 1),
+                            (UWORD)(top + y), w->pens, &w->temprp);
+            px_pens_row(w->pens, width, w->palette, pens, w->row);
+            px_scaler_row(&w->scaler, w->row);
+        }
+        FreeBitMap(tbm);
+    }
+freework:
+    FreeVec(w);
+done:
+    if (CyberGfxBase) CloseLibrary(CyberGfxBase);
+    return err;
 }
