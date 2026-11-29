@@ -158,6 +158,19 @@ long pxd_set_time(struct PixooHandle *h, unsigned long utc, long zone, long hour
  */
 long pxd_get_time(struct PixooHandle *h, unsigned long *utc, char *local, long size);
 
+/** Longest time of the buzzer in milliseconds (the library's limit). */
+#define PX_BUZZER_MAX 60000
+
+/**
+ * @brief PixooPlayBuzzer().
+ * @param h The handle.
+ * @param on Milliseconds of sound in each cycle.
+ * @param off Milliseconds of silence in each cycle.
+ * @param total Milliseconds in all.
+ * @return An error code.
+ */
+long pxd_buzzer(struct PixooHandle *h, long on, long off, long total);
+
 /**
  * @brief PixooPush().
  * @param h The handle.

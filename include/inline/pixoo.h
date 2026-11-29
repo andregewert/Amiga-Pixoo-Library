@@ -153,4 +153,8 @@ typedef ULONG _sfdc_vararg;
       LP4(0xba, LONG, PixooGetTime , struct PixooHandle *, ___handle, a0, ULONG *, ___utc, a1, STRPTR, ___local, a2, LONG, ___size, d0,\
       , PIXOO_BASE_NAME)
 
+#define PixooPlayBuzzer(___handle, ___on, ___off, ___total) \
+      LP4(0xc0, LONG, PixooPlayBuzzer , struct PixooHandle *, ___handle, a0, LONG, ___on, d0, LONG, ___off, d1, LONG, ___total, d2,\
+      , PIXOO_BASE_NAME)
+
 #endif /* !_INLINE_PIXOO_H */

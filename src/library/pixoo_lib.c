@@ -107,6 +107,8 @@ static LONG LibPixooLoadAnimA(struct PixooHandle *h __asm("a0"), CONST_STRPTR na
 static LONG LibPixooSetTimeA(struct PixooHandle *h __asm("a0"), struct TagItem *tags __asm("a1"));
 static LONG LibPixooGetTime(struct PixooHandle *h __asm("a0"), ULONG *utc __asm("a1"),
                             STRPTR local __asm("a2"), LONG size __asm("d0"));
+static LONG LibPixooPlayBuzzer(struct PixooHandle *h __asm("a0"), LONG on __asm("d0"), LONG off __asm("d1"),
+                               LONG total __asm("d2"));
 
 /** Function table: the four standard vectors, then the SFD order. */
 static const APTR FuncTable[] = {
@@ -141,6 +143,7 @@ static const APTR FuncTable[] = {
     (APTR)LibPixooLoadAnimA,
     (APTR)LibPixooSetTimeA,
     (APTR)LibPixooGetTime,
+    (APTR)LibPixooPlayBuzzer,
     (APTR)-1
 };
 
@@ -818,4 +821,11 @@ static LONG LibPixooGetTime(struct PixooHandle *handle __asm("a0"), ULONG *utc _
     err = pxd_get_time(handle, &u, (char *)local, size);
     if (!err && utc) *utc = u;
     return err;
+}
+
+/** @copydoc PixooPlayBuzzer() */
+static LONG LibPixooPlayBuzzer(struct PixooHandle *handle __asm("a0"), LONG on __asm("d0"), LONG off __asm("d1"),
+                               LONG total __asm("d2"))
+{
+    return pxd_buzzer(handle, on, off, total);
 }

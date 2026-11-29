@@ -100,6 +100,10 @@ static void core_tests(void)
     px_str_init(&s, buf, sizeof(buf));
     px_cmd_timezone(&s, 0);
     check(strstr(buf, "\"GMT+0\"") != NULL, "px_cmd_timezone 0");
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_buzzer(&s, 500, 250, 3000);
+    check(strcmp(buf, "{\"Command\":\"Device/PlayBuzzer\",\"ActiveTimeInCycle\":500,"
+                      "\"OffTimeInCycle\":250,\"PlayTotalTime\":3000}") == 0, "px_cmd_buzzer");
 
     strcpy(buf, "HTTP/1.1 200 OK\r\ncontent-length: 17\r\nX: y\r\n\r\n{\"error_code\":0}");
     check(px_http_status(buf, (long)strlen(buf)) == 200, "px_http_status");
@@ -505,6 +509,10 @@ static void device_tests(const char *host, int port)
         check(strcmp(local, "2022-12-30 21:30:00") == 0, "time in +5:30");
         check_err(pxd_set_time(h, 0, 15 * 60, 0), PIXOOERR_ARGS, "time zone +15 refused");
     }
+    check_err(pxd_buzzer(h, 200, 0, 200), 0, "buzzer: one beep");
+    check_err(pxd_buzzer(h, 500, 500, 3000), 0, "buzzer: three beeps");
+    check_err(pxd_buzzer(h, 0, 0, 200), PIXOOERR_ARGS, "buzzer: no sound refused");
+    check_err(pxd_buzzer(h, 200, 0, 60001), PIXOOERR_ARGS, "buzzer: over 60 s refused");
 
     {
         PxText t = { "Gr\xfc\xdf" "e vom Amiga", 3, 0, 40, 1, 2, 56, 50, 2, 0x12AB34 };

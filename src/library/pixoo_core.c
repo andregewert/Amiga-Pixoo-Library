@@ -394,6 +394,17 @@ void px_cmd_timezone(PxStr *s, long zone)
     px_str_add(s, "\"}");
 }
 
+void px_cmd_buzzer(PxStr *s, long on, long off, long total)
+{
+    px_str_add(s, "{\"Command\":\"Device/PlayBuzzer\",\"ActiveTimeInCycle\":");
+    px_str_num(s, on);
+    px_str_add(s, ",\"OffTimeInCycle\":");
+    px_str_num(s, off);
+    px_str_add(s, ",\"PlayTotalTime\":");
+    px_str_num(s, total);
+    str_char(s, '}');
+}
+
 /* ------------------------------------------------------------------ */
 /* answers                                                             */
 

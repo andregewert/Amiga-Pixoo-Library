@@ -7,6 +7,8 @@ Netzwerk ansteuert, dazu das Shell-Programm **PixooCtl**. Vorbild ist die Python
 ## Funktionen
 
 - Display an/aus, Helligkeit, Kanal, Zifferblatt
+- Uhr des Geräts nach der Amiga-Uhr stellen (Zeitzone aus den Locale-Einstellungen), 12/24-Stunden-Anzeige
+- Summer des Geräts ertönen lassen
 - Geräteeinstellungen auslesen (`Channel/GetAllConf`)
 - Beliebige JSON-Befehle senden und die Antwort erhalten
 - 64×64-Framebuffer (16/32 ebenfalls) mit Pixeln, Linien, Rechtecken, Text und direktem
@@ -37,7 +39,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
          COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
          SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
          ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
-         RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N
+         RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K
 ```
 
 | Option | Bedeutung |
@@ -49,6 +51,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
 | `CLOCK=n` | Nummer des Zifferblatts |
 | `SETTIME` | Uhr des Geräts nach Uhrzeit und Zeitzone des Amiga stellen |
 | `ZONE=+h[:mm]` | Zeitzone für `SETTIME` in Stunden östlich von UTC, z. B. `+1`, `-5`, `+5:30` (Vorgabe: Locale-Einstellungen) |
+| `BUZZER=ms[/an/aus]` | Summer: ein Ton von `ms`, oder Töne von `an` ms mit `aus` ms Pause, insgesamt `ms` (höchstens 60000) |
 | `HOURS=n` | Stundenanzeige der Zifferblätter, 12 oder 24 (vergisst das Gerät beim Ausschalten) |
 | `FILL=RRGGBB` | Display mit einer Farbe füllen |
 | `TEST` | Testbild anzeigen |

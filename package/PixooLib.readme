@@ -15,7 +15,7 @@ slideshows on the Pixoo, straight from your Amiga.
 Features
 --------
  - display on/off, brightness, channel, clock face, device settings
- - sets the device's clock to the Amiga's clock
+ - sets the device's clock to the Amiga's clock, sounds its buzzer
  - 64x64 framebuffer with pixels, lines, rectangles and text, sent to
    the display with one call
  - built-in pixel font, and any Amiga bitmap font (topaz, SevenAlone ...)
@@ -49,7 +49,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
  SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
  ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
- RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N
+ RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K
 
  HOST              IP address or name of the Pixoo
  ON, OFF           switch the display on or off
@@ -60,6 +60,8 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  ZONE=+h[:mm]      time zone for SETTIME, hours east of UTC, e.g. +1,
                    -5, +5:30 (default: Locale preferences)
  HOURS=n           12 or 24 hour clock faces (until switched off)
+ BUZZER=ms[/on/off]  sound the buzzer: one beep of ms, or beeps of on ms
+                   with off ms pauses for ms in all (at most 60000)
  FILL=RRGGBB       fill the display with one colour
  TEST              test pattern
  FONT=name/size    Amiga font for TEXT, TIME and CHARSET, e.g. topaz/8
@@ -144,6 +146,7 @@ History
 1.1 (not released yet)
  - new: set the device's clock to the Amiga's clock (PixooSetTimeA(),
    PixooGetTime(); PixooCtl SETTIME, ZONE, HOURS)
+ - new: sound the device's buzzer (PixooPlayBuzzer(); PixooCtl BUZZER)
  - new Workbench icons by Martin "Mason" Merz
 
 1.0 (13.11.2026)
@@ -168,7 +171,7 @@ Text, eine Uhr und Diashows auf dem Pixoo, direkt vom Amiga.
 Funktionen
 ----------
  - Anzeige an/aus, Helligkeit, Kanal, Zifferblatt, Geräteeinstellungen
- - stellt die Uhr des Geräts nach der Amiga-Uhr
+ - stellt die Uhr des Geräts nach der Amiga-Uhr, lässt den Summer ertönen
  - 64x64-Framebuffer mit Pixeln, Linien, Rechtecken und Text, mit einem
    Aufruf an die Anzeige geschickt
  - eingebauter Pixelfont und jeder Amiga-Bitmap-Font (topaz, SevenAlone ...)
@@ -204,7 +207,7 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  COLOR/K,TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,
  SPEED/K/N,DIR/K,ALIGN/K,DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,
  ENLARGE/S,DELAY/K/N,FRAMES/K/N,SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,
- RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N
+ RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K
 
  HOST              IP-Adresse oder Name des Pixoo
  ON, OFF           Anzeige an- oder ausschalten
@@ -215,6 +218,8 @@ PixooCtl HOST/A,PORT/K/N,TIMEOUT/K/N,SIZE/K/N,ON/S,OFF/S,BRIGHTNESS=BRI/K/N,
  ZONE=+h[:mm]      Zeitzone für SETTIME, Stunden östlich von UTC, z. B.
                    +1, -5, +5:30 (Vorgabe: Locale-Einstellungen)
  HOURS=n           Zifferblätter mit 12 oder 24 Stunden (bis zum Ausschalten)
+ BUZZER=ms[/an/aus]  Summer: ein Ton von ms, oder Töne von an ms mit aus ms
+                   Pause, insgesamt ms (höchstens 60000)
  FILL=RRGGBB       Anzeige mit einer Farbe füllen
  TEST              Testbild
  FONT=name/größe   Amiga-Font für TEXT, TIME und CHARSET, z. B. topaz/8
@@ -302,6 +307,7 @@ Versionsgeschichte
 1.1 (noch nicht veröffentlicht)
  - neu: Uhr des Geräts nach der Amiga-Uhr stellen (PixooSetTimeA(),
    PixooGetTime(); PixooCtl SETTIME, ZONE, HOURS)
+ - neu: Summer des Geräts (PixooPlayBuzzer(); PixooCtl BUZZER)
  - neue Workbench-Icons von Martin "Mason" Merz
 
 1.0 (13.11.2026)

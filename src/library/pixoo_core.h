@@ -349,6 +349,21 @@ void px_cmd_timezone(PxStr *s, long zone);
 
 /** @} */
 
+/** @name Buzzer */
+/** @{ */
+
+/**
+ * @brief Body of Device/PlayBuzzer:
+ *        <tt>{"Command":"Device/PlayBuzzer","ActiveTimeInCycle":500,"OffTimeInCycle":500,"PlayTotalTime":3000}</tt>.
+ * @param s Receives the body.
+ * @param on Milliseconds of sound in each cycle.
+ * @param off Milliseconds of silence in each cycle.
+ * @param total Milliseconds in all.
+ */
+void px_cmd_buzzer(PxStr *s, long on, long off, long total);
+
+/** @} */
+
 /** @name Answers */
 /** @{ */
 

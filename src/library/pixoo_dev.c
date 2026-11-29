@@ -126,6 +126,20 @@ long pxd_get_time(struct PixooHandle *h, unsigned long *utc, char *local, long s
     return PIXOOERR_OK;
 }
 
+long pxd_buzzer(struct PixooHandle *h, long on, long off, long total)
+{
+    char buf[PX_CMDLEN];
+    PxStr s;
+
+    if (!h || on < 1 || on > PX_BUZZER_MAX || off < 0 || off > PX_BUZZER_MAX
+        || total < 1 || total > PX_BUZZER_MAX)
+        return PIXOOERR_ARGS;
+    /* firmware 90109 and later */
+    px_str_init(&s, buf, sizeof(buf));
+    px_cmd_buzzer(&s, on, off, total);
+    return pxd_request(h, buf, s.len, 0, 0, 0);
+}
+
 /**
  * @brief Reset the device's picture counter if it is due.
  *

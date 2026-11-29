@@ -46,4 +46,5 @@ LONG PixooSetTimeA(struct PixooHandle * handle, struct TagItem * tags) (a0,a1)
 ==varargs
 LONG PixooSetTime(struct PixooHandle * handle, Tag tag1, ...) (a0,a1)
 LONG PixooGetTime(struct PixooHandle * handle, ULONG * utc, STRPTR local, LONG size) (a0,a1,a2,d0)
+LONG PixooPlayBuzzer(struct PixooHandle * handle, LONG on, LONG off, LONG total) (a0,d0,d1,d2)
 ==end

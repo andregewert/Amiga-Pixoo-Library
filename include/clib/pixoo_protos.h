@@ -493,4 +493,34 @@ LONG PixooGetTime(struct PixooHandle *handle, ULONG *utc, STRPTR local, LONG siz
 
 /** @} */
 
+/** @name Buzzer */
+/** @{ */
+
+/**
+ * @brief Sound the device's buzzer (Device/PlayBuzzer).
+ *
+ * The buzzer sounds for @p on milliseconds, pauses for @p off
+ * milliseconds and repeats that for @p total milliseconds. The device
+ * plays it by itself; the function returns at once. A single beep:
+ * on = total, off = 0.
+ *
+ * Needs firmware 90109 or later (Divoom's documentation). The limit of
+ * 60 seconds is the library's, so no program can leave a buzzer
+ * sounding by mistake. Not in pixoo.library 1.0.
+ *
+ * @code
+ * PixooPlayBuzzer(px, 200, 0, 200);       // one short beep
+ * PixooPlayBuzzer(px, 500, 500, 3000);    // beep three times
+ * @endcode
+ *
+ * @param handle The handle.
+ * @param on Milliseconds of sound in each cycle, 1 to 60000.
+ * @param off Milliseconds of silence in each cycle, 0 to 60000.
+ * @param total Milliseconds in all, 1 to 60000.
+ * @return An error code; #PIXOOERR_ARGS for values out of range.
+ */
+LONG PixooPlayBuzzer(struct PixooHandle *handle, LONG on, LONG off, LONG total);
+
+/** @} */
+
 #endif /* CLIB_PIXOO_PROTOS_H */

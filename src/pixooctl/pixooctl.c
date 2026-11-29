@@ -21,6 +21,8 @@
  * PixooCtl 192.168.1.50 SHOW=Work:Bilder RANDOM REPEAT
  * PixooCtl 192.168.1.50 SETTIME HOURS=24
  * PixooCtl 192.168.1.50 SETTIME ZONE=+5:30
+ * PixooCtl 192.168.1.50 BUZZER=200
+ * PixooCtl 192.168.1.50 BUZZER=3000/500/500
  * PixooCtl 192.168.1.50 DEMO=100
  * PixooCtl 192.168.1.50 GET=Brightness
  * PixooCtl 192.168.1.50 CMD={"Command":"Channel/GetAllConf"}
@@ -63,7 +65,7 @@ struct Library *DiskfontBase = NULL;    /**< diskfont.library, only for FONT */
                  "CHANNEL/K/N,CLOCK/K/N,FONT/K,FILL/K,TEST/S,CHARSET/S,TEXT/K,X/K/N,Y/K/N,COLOR/K," \
                  "TIME/S,CLEARTEXT/S,SCROLL/K,TEXTID/K/N,DEVFONT/K/N,WIDTH/K/N,SPEED/K/N,DIR/K,ALIGN/K," \
                  "DEMO/K/N,CMD/K,GET/K,INFO/S,IMAGE/K,ANIM/K,ENLARGE/S,DELAY/K/N,FRAMES/K/N," \
-                 "SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N"
+                 "SHOW/K,PATTERN/K,SECONDS/K/N,REPEAT/S,RANDOM/S,SETTIME/S,ZONE/K,HOURS/K/N,BUZZER/K"
 
 /** Positions of the arguments in the ReadArgs array. */
 enum {
@@ -72,7 +74,7 @@ enum {
     ARG_TIME, ARG_CLEARTEXT, ARG_SCROLL, ARG_TEXTID, ARG_DEVFONT, ARG_WIDTH, ARG_SPEED, ARG_DIR,
     ARG_ALIGN, ARG_DEMO, ARG_CMD, ARG_GET, ARG_INFO, ARG_IMAGE, ARG_ANIM, ARG_ENLARGE, ARG_DELAY,
     ARG_FRAMES, ARG_SHOW, ARG_PATTERN, ARG_SECONDS, ARG_REPEAT, ARG_RANDOM, ARG_SETTIME, ARG_ZONE,
-    ARG_HOURS,
+    ARG_HOURS, ARG_BUZZER,
     ARG_COUNT       /**< number of arguments */
 };
 
@@ -152,15 +154,49 @@ static int parse_zone(const char *s, LONG *zone)
     return *zone >= -12 * 60 && *zone <= 14 * 60;
 }
 
+/** @name Offsets of functions that pixoo.library 1.0 lacks (see has_function()) */
+/** @{ */
+#define LVO_GETTIME     186     /**< PixooGetTime(), with PixooSetTimeA() */
+#define LVO_PLAYBUZZER  192     /**< PixooPlayBuzzer() */
+/** @} */
+
 /**
- * @brief Whether the opened pixoo.library has PixooSetTimeA() and
- *        PixooGetTime(), which 1.0 lacks: its jump table must reach their
- *        offset (186, the last vector).
- * @return Non-zero if the functions can be called.
+ * @brief Whether the opened pixoo.library has a function: its jump table
+ *        must reach the function's offset. Calling a missing function of
+ *        an old library would jump into nowhere.
+ * @param lvo The function's offset (positive), e.g. #LVO_GETTIME.
+ * @return Non-zero if the function can be called.
  */
-static int has_time(void)
+static int has_function(UWORD lvo)
 {
-    return PixooBase->lib_NegSize >= 186;
+    return PixooBase->lib_NegSize >= lvo;
+}
+
+/**
+ * @brief Parse the times of BUZZER: "total" (one beep) or
+ *        "total/on/off" in milliseconds.
+ * @param s The text.
+ * @param[out] t Receives total, on and off.
+ * @return Non-zero if the text was valid (the library checks the range).
+ */
+static int parse_buzzer(const char *s, LONG t[3])
+{
+    int i, digits;
+
+    for (i = 0; i < 3; i++) {
+        t[i] = 0;
+        for (digits = 0; *s >= '0' && *s <= '9' && digits < 6; digits++)
+            t[i] = t[i] * 10 + (*s++ - '0');
+        if (!digits) return 0;
+        if (!*s) break;
+        if (*s++ != '/' || i == 2) return 0;
+    }
+    if (i == 0) {                       /* one beep */
+        t[1] = t[0];
+        t[2] = 0;
+    } else if (i != 2)
+        return 0;
+    return 1;
 }
 
 /**
@@ -171,7 +207,7 @@ static void print_device_time(struct PixooHandle *px)
 {
     char local[32];
 
-    if (has_time() && !PixooGetTime(px, NULL, (STRPTR)local, sizeof(local)))
+    if (has_function(LVO_GETTIME) && !PixooGetTime(px, NULL, (STRPTR)local, sizeof(local)))
         Printf("Device time: %s\n", (LONG)local);
 }
 
@@ -811,7 +847,7 @@ int main(void)
     if (args[ARG_SETTIME] || args[ARG_HOURS]) {
         LONG zone = 0, hours = args[ARG_HOURS] ? *(LONG *)args[ARG_HOURS] : 0;
 
-        if (!has_time()) {
+        if (!has_function(LVO_GETTIME)) {
             Printf("PixooCtl: SETTIME and HOURS need a newer pixoo.library\n");
             rc = RETURN_FAIL;
             goto done;
@@ -932,6 +968,21 @@ int main(void)
                                           args[ARG_SPEED] ? PIXOOA_TextSpeed : TAG_IGNORE,
                                           args[ARG_SPEED] ? *(LONG *)args[ARG_SPEED] : 0,
                                           TAG_DONE));
+    }
+    if (args[ARG_BUZZER]) {
+        LONG t[3];
+
+        if (!parse_buzzer((const char *)args[ARG_BUZZER], t)) {
+            Printf("PixooCtl: BUZZER needs milliseconds, e.g. BUZZER=200 or BUZZER=3000/500/500\n");
+            rc = RETURN_FAIL;
+            goto done;
+        }
+        if (!has_function(LVO_PLAYBUZZER)) {
+            Printf("PixooCtl: BUZZER needs a newer pixoo.library\n");
+            rc = RETURN_FAIL;
+            goto done;
+        }
+        STEP("Buzzer", PixooPlayBuzzer(px, t[1], t[2], t[0]));
     }
     if (args[ARG_DEMO]) STEP("Demo", demo(px, *(LONG *)args[ARG_DEMO]));
     if (args[ARG_CMD]) {
