@@ -13,9 +13,9 @@
 #include "pixoo_image.h"
 
 #define LIBNAME     "pixoo.library"     /**< library name */
-#define LIBVERSION  1                   /**< library version */
-#define LIBREVISION 0                   /**< library revision, raised for new features */
-#define LIBDATE     "13.11.2026"        /**< date of the revision (DD.MM.YYYY) */
+#define LIBVERSION  2                   /**< library version, raised for new functions */
+#define LIBREVISION 0                   /**< library revision, raised for fixes */
+#define LIBDATE     "30.11.2026"        /**< date of the revision (DD.MM.YYYY) */
 
 #define PX_HOSTLEN  128                 /**< room for the host name */
 #define PX_HDRLEN   256                 /**< room for an HTTP request header */

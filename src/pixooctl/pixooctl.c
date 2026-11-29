@@ -61,7 +61,7 @@
 #include <proto/pixoo.h>
 
 /** Version string for the Version command. */
-static const char VersTag[] = "$VER: PixooCtl 1.0 (13.11.2026)";
+static const char VersTag[] = "$VER: PixooCtl 2.0 (30.11.2026)";
 
 /** Stack size, set by the libnix startup code (linked with ___stkinit). */
 unsigned long __stack = 16384;
@@ -973,9 +973,10 @@ int main(void)
         FreeArgs(rda);
         return RETURN_FAIL;
     }
-    if (!(PixooBase = OpenLibrary((STRPTR)PIXOONAME, PIXOOVERSION)) &&
-        !(PixooBase = OpenLibrary((STRPTR)"PROGDIR:" PIXOONAME, PIXOOVERSION))) {
-        Printf("PixooCtl: cannot open %s V%ld\n", (LONG)PIXOONAME, (LONG)PIXOOVERSION);
+    /* version 1 is enough: the commands of version 2 check has_function() */
+    if (!(PixooBase = OpenLibrary((STRPTR)PIXOONAME, 1)) &&
+        !(PixooBase = OpenLibrary((STRPTR)"PROGDIR:" PIXOONAME, 1))) {
+        Printf("PixooCtl: cannot open %s V%ld\n", (LONG)PIXOONAME, 1L);
         CloseLibrary((struct Library *)GfxBase);
         FreeArgs(rda);
         return RETURN_FAIL;

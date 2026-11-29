@@ -2,7 +2,7 @@ Short:        Library and tool for the Divoom Pixoo 64
 Author:       André Gewert <agewert@ubergeek.de>
 Uploader:     André Gewert <agewert@ubergeek.de>
 Type:         comm/tcp
-Version:      1.0
+Version:      2.0
 Architecture: m68k-amigaos >= 3.0.0
 Requires:     TCP/IP stack (bsdsocket.library), picture.datatype V43+
 Distribution: Aminet
@@ -155,7 +155,8 @@ Contents
 
 History
 -------
-1.1 (not released yet)
+2.0 (30.11.2026)
+ - library version 2 for the new functions (PixooCtl still works with 1.0)
  - new: set the device's clock to the Amiga's clock (PixooSetTimeA(),
    PixooGetTime(); PixooCtl SETTIME, ZONE, HOURS)
  - new: sound the device's buzzer (PixooPlayBuzzer(); PixooCtl BUZZER)
@@ -334,7 +335,8 @@ Inhalt
 
 Versionsgeschichte
 ------------------
-1.1 (noch nicht veröffentlicht)
+2.0 (30.11.2026)
+ - Library-Version 2 für die neuen Funktionen (PixooCtl läuft auch mit 1.0)
  - neu: Uhr des Geräts nach der Amiga-Uhr stellen (PixooSetTimeA(),
    PixooGetTime(); PixooCtl SETTIME, ZONE, HOURS)
  - neu: Summer des Geräts (PixooPlayBuzzer(); PixooCtl BUZZER)

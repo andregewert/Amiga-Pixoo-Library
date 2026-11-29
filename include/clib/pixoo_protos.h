@@ -457,7 +457,7 @@ LONG PixooLoadAnim(struct PixooHandle *handle, CONST_STRPTR name, Tag tag1, ...)
  * converts it.
  *
  * <b>Context:</b> must be called by a process (opens locale.library
- * when #PIXOOA_TimeZone is not given). Not in pixoo.library 1.0.
+ * when #PIXOOA_TimeZone is not given). New in pixoo.library 2.
  *
  * @param handle The handle.
  * @param tags #PIXOOA_TimeUTC, #PIXOOA_TimeZone, #PIXOOA_TimeHours; may
@@ -479,7 +479,7 @@ LONG PixooSetTime(struct PixooHandle *handle, Tag tag1, ...);
  * @brief Read the device's clock (Device/GetDeviceTime).
  *
  * Needs firmware 90107 or later; older firmware gives an error or
- * #PIXOOERR_NOTFOUND. Not in pixoo.library 1.0.
+ * #PIXOOERR_NOTFOUND. New in pixoo.library 2.
  *
  * @param handle The handle.
  * @param[out] utc Receives the time in seconds since 1.1.1970 UTC (may
@@ -507,7 +507,7 @@ LONG PixooGetTime(struct PixooHandle *handle, ULONG *utc, STRPTR local, LONG siz
  *
  * Needs firmware 90109 or later (Divoom's documentation). The limit of
  * 60 seconds is the library's, so no program can leave a buzzer
- * sounding by mistake. Not in pixoo.library 1.0.
+ * sounding by mistake. New in pixoo.library 2.
  *
  * @code
  * PixooPlayBuzzer(px, 200, 0, 200);       // one short beep
@@ -527,8 +527,8 @@ LONG PixooPlayBuzzer(struct PixooHandle *handle, LONG on, LONG off, LONG total);
 /** @name Tools
  *
  * The tools of the Divoom app: countdown, stopwatch, scoreboard and noise
- * meter. The device draws and runs them by itself. Not in pixoo.library
- * 1.0.
+ * meter. The device draws and runs them by itself. New in pixoo.library
+ * 2.
  */
 /** @{ */
 
@@ -603,8 +603,8 @@ LONG PixooSetNoiseMeter(struct PixooHandle *handle, LONG on);
  * then come and go as it moves.
  *
  * <b>Context:</b> must be called by a process. The caller keeps the
- * screen open during the call, e.g. with LockPubScreen(). Not in
- * pixoo.library 1.0.
+ * screen open during the call, e.g. with LockPubScreen(). New in
+ * pixoo.library 2.
  *
  * @code
  * struct Screen *scr;

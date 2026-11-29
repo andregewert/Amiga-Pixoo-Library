@@ -3,7 +3,7 @@
  * @brief pixoo.library: controls a Divoom Pixoo 64 (or Pixoo 16/32) over
  *        its HTTP interface from AmigaOS 3.x.
  *
- * $VER: pixoo.h 1.0 (13.11.2026)
+ * $VER: pixoo.h 2.0 (30.11.2026)
  *
  * The Pixoo has a small, officially undocumented HTTP interface: every
  * command is a JSON object POSTed to http://DEVICE/post, every answer a
@@ -54,7 +54,14 @@
 #endif
 
 #define PIXOONAME    "pixoo.library"   /**< name for OpenLibrary() */
-#define PIXOOVERSION 1                 /**< version of this interface */
+/**
+ * @brief Version of this interface, for OpenLibrary().
+ *
+ * The functions marked "New in pixoo.library 2" need version 2; a
+ * program that also runs with version 1 opens version 1 and checks
+ * lib_Version of the base before calling them.
+ */
+#define PIXOOVERSION 2
 
 /**
  * @brief A connection to one Pixoo device, with its framebuffer.

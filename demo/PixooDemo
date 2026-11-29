@@ -2,7 +2,7 @@
 .BRA {
 .KET }
 .DEF PORT 80
-; $VER: PixooDemo 1.0 (13.11.2026)
+; $VER: PixooDemo 2.0 (30.11.2026)
 ;
 ; Shows the main features of PixooCtl and pixoo.library on a Divoom
 ; Pixoo 64. Start it in its own drawer:
